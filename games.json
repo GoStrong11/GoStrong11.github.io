@@ -80,24 +80,12 @@
   {
    "slug": "runaway-tub",
    "title": "Runaway Tub",
-   "desc": {
-    "en": "A copper tub breaks loose from a mountain spa and races down to the sea. Keep the water in, collect rubber ducks and smash the snowmen.",
-    "uk": "Мідна ванна зірвалася з гірського спа й мчить до самого моря. Не розхлюпай воду, збирай гумових качок і зноси сніговиків.",
-    "ru": "Медная ванна сорвалась из горного спа и мчится до самого моря. Не расплескай воду, собирай резиновых уток и сноси снеговиков."
-   },
-   "color": "#2f86d8",
+   "desc": {},
+   "color": "#4483c6",
    "orient": "landscape",
    "v": 1,
-   "tag": {
-    "en": "A bathtub, a mountain, no brakes",
-    "uk": "Ванна, гора й жодних гальм",
-    "ru": "Ванна, гора и никаких тормозов"
-   },
-   "how": {
-    "en": "Hold to build up steam and let go in the green zone. Then steer left and right with a finger, a mouse or the arrows.",
-    "uk": "Тримай палець, щоб набрати пару, і відпусти в зеленій зоні. Далі керуй вліво та вправо пальцем, мишею або стрілками.",
-    "ru": "Держи палец, чтобы набрать пар, и отпусти в зелёной зоне. Дальше рули влево и вправо пальцем, мышью или стрелками."
-   },
+   "tag": {},
+   "how": {},
    "hidden": false,
    "files": [
     "runaway-tub-src/game.html",
@@ -118,33 +106,21 @@
    "entry": "runaway-tub.html",
    "size": 343373,
    "updated": "2026-12-23T08:01:55.443Z",
-   "focus": 0.6,
-   "cover": "covers/runaway-tub-mxzw1a04.jpg",
-   "phone": "covers/runaway-tub-mxzw1a04-phone.webp",
-   "video": "covers/runaway-tub-mxzw1a04.mp4",
-   "phoneVideo": "covers/runaway-tub-mxzw1a04-phone.mp4"
+   "focus": 0.73,
+   "cover": "covers/runaway-tub-mxzuk3kq.jpg",
+   "phone": null,
+   "video": "covers/runaway-tub-mxzuk3kq.mp4",
+   "phoneVideo": null
   },
   {
    "slug": "slice-goat",
    "title": "SLICE GOAT",
-   "desc": {
-    "en": "Fruit flies up over a copper pot. Slice it in mid-air by the recipe, as evenly as you can, and throw a bite to the goat. A happy goat starts a fruit storm.",
-    "uk": "Над мідним казаном злітають фрукти. Ріж їх у повітрі за рецептом, якомога рівніше, і кидай шматочки козі. Щаслива коза влаштує фруктову бурю.",
-    "ru": "Над медным котлом взлетают фрукты. Режь их на лету по рецепту, как можно ровнее, и бросай кусочки козе. Довольная коза устроит фруктовую бурю."
-   },
+   "desc": {},
    "color": "#b56f33",
    "orient": "landscape",
    "v": 1,
-   "tag": {
-    "en": "Cut fruit, feed the goat",
-    "uk": "Ріж фрукти, годуй козу",
-    "ru": "Режь фрукты, корми козу"
-   },
-   "how": {
-    "en": "Swipe across the fruit to cut it. Do not touch the wasp nests.",
-    "uk": "Проведи пальцем або мишею по фрукту, щоб розрізати його. Не чіпай осині гнізда.",
-    "ru": "Проведи пальцем или мышью по фрукту, чтобы разрезать его. Не трогай осиные гнёзда."
-   },
+   "tag": {},
+   "how": {},
    "hidden": false,
    "files": [
     "slice-goat-src/base.js",
@@ -170,34 +146,21 @@
    "entry": "slice-goat.html",
    "size": 344822,
    "updated": "2026-12-23T08:03:21.235Z",
-   "focus": 0,
+   "focus": 0.5,
    "cover": "covers/slice-goat-mxzww8pm.jpg",
-   "phone": "covers/slice-goat-mxzw1a02-phone.webp",
+   "phone": null,
    "video": "covers/slice-goat-mxzww8pm.mp4",
-   "phoneVideo": "covers/slice-goat-mxzw1a02-phone.mp4",
-   "asked": 1798015550690
+   "phoneVideo": null
   },
   {
    "slug": "mighty-keep",
    "title": "Mighty Keep",
-   "desc": {
-    "en": "Call heroes onto the field, merge twins into stronger ones and stop the monsters before they reach the castle. Every fourth wave brings a boss.",
-    "uk": "Клич героїв на поле, з’єднуй однакових у сильніших і зупиняй монстрів, доки вони не дійшли до замку. Кожна четверта хвиля приводить боса.",
-    "ru": "Зови героев на поле, соединяй одинаковых в более сильных и останавливай монстров, пока они не дошли до замка. Каждая четвёртая волна приводит босса."
-   },
-   "color": "#7fb93c",
-   "orient": "portrait",
+   "desc": {},
+   "color": "#8ca52f",
+   "orient": "landscape",
    "v": 1,
-   "tag": {
-    "en": "Merge heroes, hold the gate",
-    "uk": "Об’єднуй героїв, тримай ворота",
-    "ru": "Объединяй героев, держи ворота"
-   },
-   "how": {
-    "en": "Tap the button to call a hero. Drag a hero onto its twin to merge them, or into the cannon to fire.",
-    "uk": "Натисни кнопку, щоб покликати героя. Перетягни героя на такого самого, щоб з’єднати їх, або в гармату, щоб вистрілити.",
-    "ru": "Нажми кнопку, чтобы позвать героя. Перетащи героя на такого же, чтобы соединить их, или в пушку, чтобы выстрелить."
-   },
+   "tag": {},
+   "how": {},
    "hidden": false,
    "files": [
     "mighty-keep-src/board.js",
@@ -218,33 +181,21 @@
    "entry": "mighty-keep.html",
    "size": 302458,
    "updated": "2026-12-23T08:03:00.859Z",
-   "cover": "covers/mighty-keep-mxzw1a03.jpg",
-   "phone": "covers/mighty-keep-mxzw1a03-phone.webp",
-   "video": null,
-   "phoneVideo": "covers/mighty-keep-mxzw1a03-phone.mp4",
-   "focus": 0.2
+   "focus": 0,
+   "cover": "covers/mighty-keep-my02b8kd.jpg",
+   "phone": null,
+   "video": "covers/mighty-keep-my02b8kd.mp4",
+   "phoneVideo": null
   },
   {
    "slug": "ghost-plate",
    "title": "Ghost Plate",
-   "desc": {
-    "en": "Tokyo at night. The police read your number plate, but only while you drive straight. Slide sideways, hide in the smoke and leave them behind.",
-    "uk": "Нічний Токіо. Поліція зчитує твій номер, але тільки коли ти їдеш прямо. Їдь боком, ховайся в диму й відривайся від погоні.",
-    "ru": "Ночной Токио. Полиция считывает твой номер, но только пока ты едешь прямо. Уходи в занос, прячься в дыму и отрывайся от погони."
-   },
-   "color": "#e0265f",
+   "desc": {},
+   "color": "#bf4967",
    "orient": "landscape",
    "v": 1,
-   "tag": {
-    "en": "Drift until they lose you",
-    "uk": "Дрифтуй, доки не загублять",
-    "ru": "Дрифтуй, пока не потеряют"
-   },
-   "how": {
-    "en": "Phone: move your finger left and right.\nComputer: mouse, arrows or A and D. The car accelerates by itself.",
-    "uk": "Телефон: веди пальцем вліво та вправо.\nКомп’ютер: миша, стрілки або A і D. Газ натискати не треба.",
-    "ru": "Телефон: веди пальцем влево и вправо.\nКомпьютер: мышь, стрелки или A и D. Газ нажимать не надо."
-   },
+   "tag": {},
+   "how": {},
    "hidden": false,
    "files": [
     "ghost-plate.html",
@@ -266,12 +217,11 @@
    "entry": "ghost-plate.html",
    "size": 380838,
    "updated": "2026-12-23T08:02:42.131Z",
-   "focus": 0.62,
-   "cover": "covers/ghost-plate-mxzw1a01.jpg",
-   "phone": "covers/ghost-plate-mxzw1a01-phone.webp",
-   "video": "covers/ghost-plate-mxzw1a01.mp4",
-   "phoneVideo": "covers/ghost-plate-mxzw1a01-phone.mp4",
-   "asked": 1798015550689
+   "focus": 0.5,
+   "cover": "covers/ghost-plate-mxzwx2q1.jpg",
+   "phone": null,
+   "video": "covers/ghost-plate-mxzwx2q1.mp4",
+   "phoneVideo": null
   },
   {
    "slug": "cosmic-merge",
@@ -308,6 +258,6 @@
    "phoneVideo": "covers/cosmic-merge-mxzfmyds-phone.mp4"
   }
  ],
- "stamp": 1798026044317,
- "code": "my02a6xp"
+ "stamp": 1798026093423,
+ "code": "mxzghjs8"
 }
