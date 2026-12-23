@@ -1,7 +1,7 @@
 {
  "site": {
-  "name": "PICO5",
-  "contact": "",
+  "name": "NONSTOP STUDIO",
+  "contact": "@kobi_fw",
   "about": {
    "en": "We make games that open right in the browser. Graphics, light, sound and music are written in code, so a whole game weighs less than a single photo.",
    "uk": "Ми робимо ігри, які відкриваються просто в браузері. Графіка, світло, звук і музика в них написані кодом, тому ціла гра важить менше за одну фотографію.",
@@ -111,5 +111,5 @@
    "phoneVideo": "covers/cosmic-merge-mxzdpqrg-phone.mp4"
   }
  ],
- "stamp": 1797986099651
+ "stamp": 1797986165654
 }
