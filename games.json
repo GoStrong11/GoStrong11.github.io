@@ -116,7 +116,7 @@
    "slug": "slice-goat",
    "title": "SLICE GOAT",
    "desc": {},
-   "color": "#57405f",
+   "color": "#b56f33",
    "orient": "landscape",
    "v": 1,
    "tag": {},
@@ -145,7 +145,12 @@
    ],
    "entry": "slice-goat.html",
    "size": 344822,
-   "updated": "2026-12-23T08:03:21.235Z"
+   "updated": "2026-12-23T08:03:21.235Z",
+   "focus": 0.5,
+   "cover": "covers/slice-goat-mxzww8pm.jpg",
+   "phone": null,
+   "video": "covers/slice-goat-mxzww8pm.mp4",
+   "phoneVideo": null
   },
   {
    "slug": "mighty-keep",
@@ -243,6 +248,6 @@
    "phoneVideo": "covers/cosmic-merge-mxzfmyds-phone.mp4"
   }
  ],
- "stamp": 1798016949374,
+ "stamp": 1798016995765,
  "code": "mxzghjs8"
 }
