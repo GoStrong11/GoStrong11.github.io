@@ -5,8 +5,8 @@ import { readFiles, slugify } from './files.js';
 import { Preview, fromImage } from './capture.js';
 
 const KEY_URL = 'https://github.com/settings/tokens/new?scopes=public_repo&description=' + encodeURIComponent('Сайт с играми');
-const CORE = ['index.html', '404.html', 'README.md', 'assets/site.css', 'assets/core.js', 'assets/bg.js', 'assets/home.js', 'assets/play.js', 'assets/icon.svg',
-  'admin/index.html', 'admin/admin.css', 'admin/admin.js', 'admin/gh.js', 'admin/files.js', 'admin/capture.js'];
+const CORE = ['index.html', '404.html', 'README.md', 'assets/site.css', 'assets/core.js', 'assets/bg.js', 'assets/home.js', 'assets/play.js', 'assets/fx.js', 'assets/qr.js', 'assets/icon.svg',
+  'admin/index.html', 'admin/admin.css', 'admin/admin.js', 'admin/gh.js', 'admin/files.js', 'admin/capture.js', 'admin/mp4.js'];
 const RESERVED = new Set(['assets', 'admin', 'games', 'covers']);
 const ART = ['cover', 'phone', 'video', 'phoneVideo'];
 const LANGS = [['en', 'английский'], ['uk', 'украинский'], ['ru', 'русский']];
@@ -15,6 +15,9 @@ const ABOUT = {
   uk: 'Ми робимо ігри, які відкриваються просто в браузері. Графіка, світло, звук і музика в них написані кодом, тому ціла гра важить менше за одну фотографію.',
   ru: 'Мы делаем игры, которые открываются прямо в браузере. Графика, свет, звук и музыка в них написаны кодом, поэтому целая игра весит меньше одной фотографии.',
 };
+const EXT = { 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/png': 'png', 'video/mp4': 'mp4', 'video/webm': 'webm' };
+/** Когда снята обложка: время записано в имени файла. */
+const shotAt = g => parseInt(g.cover?.match(/-([0-9a-z]+)\.\w+$/)?.[1] || '0', 36);
 const main_ = v => v?.en || v?.ru || v?.uk || '';
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 
@@ -58,9 +61,19 @@ function og(title, desc, image, link) {
     `<meta name="twitter:card" content="summary_large_image">`].filter(Boolean).join('\n');
 }
 
-/** Страница игры с карточкой для Telegram и других мессенджеров. */
+/** Дописывает к стилям и скриптам номер версии, чтобы после обновления браузер не смешал старые файлы с новыми. up — путь к корню сайта. */
+function fresh(html, up = './') {
+  const v = data.code;
+  if (!v) return html;
+  const map = Object.fromEntries(CORE.filter(p => p.endsWith('.js')).map(p => [up + p, `${up + p}?v=${v}`]));
+  html = html.replace(/<!--v-->.*?<!--\/v-->\n?/s, '').replace(/((?:href|src)="(?!https?:)[^"?]+\.(?:css|js))(?:\?v=\w*)?"/g, `$1?v=${v}"`);
+  return html.replace('<link rel="icon"', () => `<!--v--><script type="importmap">${JSON.stringify({ imports: map })}</script><!--/v-->\n<link rel="icon"`);
+}
+
+/** Страница игры с карточкой для Telegram и других мессенджеров. Афиша стоит в ней сразу, до загрузки скриптов. */
 function gamePage(g) {
-  return `<!DOCTYPE html>
+  const tall = g.orient === 'portrait', poster = tall ? g.phone || g.cover : g.cover;
+  return fresh(`<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -73,19 +86,19 @@ ${og(g.title, main_(g.desc) || 'Play right in the browser', g.cover, gh.live + g
 ${FONTS}
 <link rel="stylesheet" href="../assets/site.css">
 </head>
-<body class="game" data-game="${esc(g.slug)}" style="--c:${esc(g.color)}">
-<div id="app"></div>
+<body class="game playing" data-game="${esc(g.slug)}" data-orient="${tall ? 'portrait' : 'landscape'}" style="--c:${esc(g.color)}">
+<div id="app"><header class="bar"></header><main><div class="stage">${poster ? `<img class="poster" src="../${esc(poster)}" alt="">` : ''}</div></main></div>
 <script type="module" src="../assets/play.js"></script>
 </body>
 </html>
-`;
+`, '../');
 }
 
 function homePage(html) {
   const first = data.games.find(g => !g.hidden && g.cover);
   const block = `<!--og-->\n${og(data.site.name, 'Game studio. Our games open right in the browser, nothing to download.', first?.cover, gh.live)}\n<!--/og-->`;
   html = html.replace(/<title>.*?<\/title>/s, () => `<title>${esc(data.site.name)}</title>`);
-  return /<!--og-->/.test(html) ? html.replace(/<!--og-->.*<!--\/og-->/s, () => block) : html.replace('</head>', () => block + '\n</head>');
+  return fresh(/<!--og-->/.test(html) ? html.replace(/<!--og-->.*<!--\/og-->/s, () => block) : html.replace('</head>', () => block + '\n</head>'));
 }
 
 /* ---------- публикация ---------- */
@@ -103,20 +116,21 @@ async function publish(message, change, puts, drop, say) {
 
 /** Экран «готово»: ссылка сразу, статус обновляется, когда сайт пересоберётся. */
 function done(title, link, stamp) {
-  const state = el('p.note', {}, 'Сайт обновляется, обычно это занимает около минуты…');
-  const open = el('a.btn', { href: link, target: '_blank', rel: 'noopener' }, 'Открыть');
+  const state = el('p.note', {}, 'GitHub собирает сайт, обычно это занимает около минуты. Пока он не закончит, по ссылке будет ошибка 404. Кнопка «Открыть» появится здесь сама.');
+  const open = el('a.btn', { href: link, target: '_blank', rel: 'noopener', hidden: true }, 'Открыть'); // раньше времени там 404
   show(head(), el('section.card.done', {}, el('h1', {}, title), el('div.link', {}, el('code', {}, link), el('button.btn.red', { type: 'button', onclick: async () => { await copy(link); toast('Ссылка скопирована'); } }, 'Скопировать ссылку')),
     state, el('div.row', {}, open, el('button.btn', { type: 'button', onclick: main }, 'К списку игр'))));
   gh.waitLive(stamp).then(ok => {
     state.textContent = ok ? 'Готово, на сайте уже новая версия.' : 'GitHub публикует дольше обычного. Проверь ссылку через несколько минут.';
     state.className = ok ? 'note good' : 'note';
+    open.hidden = false;
   });
 }
 
 /* ---------- экраны ---------- */
 
 function head() {
-  return el('header', {}, el('a', { href: '#', onclick: e => { e.preventDefault(); if (data) main(); }, 'aria-label': 'К списку игр' }, logo(data?.site.name || 'PICO')),
+  return el('header', {}, el('a', { href: '#', onclick: e => { e.preventDefault(); if (data) main(); }, 'aria-label': 'К списку игр' }, logo(data?.site.name || 'NONSTOP STUDIO')),
     data && gh.live && el('nav', {}, el('button.btn', { type: 'button', onclick: settings }, 'Настройки'), el('a.btn', { href: gh.live, target: '_blank', rel: 'noopener' }, 'Открыть сайт')));
 }
 
@@ -151,10 +165,9 @@ function first() {
   job(btn, note, async say => {
     say('Создаю место для сайта…');
     await gh.prepare();
-    try { data = JSON.parse(await (await local('games.json')).text()); } catch { data = { site: { name: 'PICO', contact: '', about: ABOUT }, games: [] }; }
-    data.stamp = Date.now();
-    const puts = [{ path: '.nojekyll', data: '' }];
-    for (const p of CORE) puts.push({ path: p, data: p === 'index.html' ? homePage(await (await local(p)).text()) : await local(p) });
+    try { data = JSON.parse(await (await local('games.json')).text()); } catch { data = { site: { name: 'NONSTOP STUDIO', contact: '', about: ABOUT }, games: [] }; }
+    data.stamp = Date.now(); data.code = data.stamp.toString(36);
+    const puts = [{ path: '.nojekyll', data: '' }, ...await codeFiles()];
     for (const g of data.games) {
       for (const f of g.files) puts.push({ path: `games/${g.slug}/${f}`, data: await local(`games/${g.slug}/${f}`) });
       for (const f of ART.map(k => g[k])) if (f) puts.push({ path: f, data: await local(f) });
@@ -171,14 +184,33 @@ function first() {
   show(head(), el('section.card', {}, el('h1', {}, 'Осталось опубликовать'), el('p', {}, `Вошёл как ${gh.owner}. Сайт появится по адресу ${gh.owner.toLowerCase()}.github.io, его увидят все, у кого есть ссылка.`), btn, note));
 }
 
-/** Обновление кода сайта из папки на компьютере, игры не трогает. */
+/** Страницы и скрипты сайта из папки на компьютере. */
+async function codeFiles() {
+  const out = [];
+  for (const p of CORE) {
+    const file = await local(p);
+    out.push({ path: p, data: p === 'index.html' ? homePage(await file.text()) : p === 'admin/index.html' ? fresh(await file.text(), '../') : file });
+  }
+  return out;
+}
+
+/** Обновление сайта из папки на компьютере: код и обложки, если здесь они сняты позже. Игры и настройки не трогает. */
 async function pushDesign(say) {
-  const files = [];
-  for (const p of CORE) if (p !== 'index.html') files.push({ path: p, data: await local(p) });
-  const home = await (await local('index.html')).text();
-  data = JSON.parse(await gh.read('games.json')); data.stamp = Date.now();
-  await gh.commit('Обновление сайта', [...files, { path: 'index.html', data: homePage(home) }, ...data.games.map(g => ({ path: g.slug + '/index.html', data: gamePage(g) })),
-    { path: 'games.json', data: JSON.stringify(data, null, 1) }], [], p => say(`Загружаю… ${Math.round(p * 100)}%`));
+  say('Готовлю файлы…');
+  data = JSON.parse(await gh.read('games.json')); data.stamp = Date.now(); data.code = data.stamp.toString(36);
+  const mine = JSON.parse(await (await local('games.json')).text()).games, art = [], drop = [];
+  for (const g of data.games) {
+    const m = mine.find(x => x.slug === g.slug);
+    if (!m || shotAt(m) <= shotAt(g)) continue;
+    for (const k of ART) {
+      if (g[k]) drop.push(g[k]);
+      g[k] = m[k] || null;
+      if (g[k]) art.push({ path: g[k], data: await local(g[k]) });
+    }
+    g.focus = m.focus;
+  }
+  await gh.commit('Обновление сайта', [...await codeFiles(), ...art, ...data.games.map(g => ({ path: g.slug + '/index.html', data: gamePage(g) })),
+    { path: 'games.json', data: JSON.stringify(data, null, 1) }], drop, p => say(`Загружаю… ${Math.round(p * 100)}%`));
   done('Сайт обновлён', gh.live, data.stamp);
 }
 
@@ -210,7 +242,7 @@ function main() {
         await publish(`Порядок игр: ${g.title}`, () => { const k = data.games.findIndex(x => x.slug === g.slug); if (k > 0) data.games.splice(k - 1, 0, ...data.games.splice(k, 1)); }, () => [], [], say);
         main(); toast('Порядок сохранён');
       }))));
-  const design = LOCAL && act('Обновить код сайта с этого компьютера', 'Заливает страницы и дизайн из папки, игры не трогает', pushDesign);
+  const design = LOCAL && act('Обновить сайт с этого компьютера', 'Заливает из папки дизайн, страницы и новые обложки. Игры и настройки не трогает', pushDesign);
   show(head(), dropzone(p => editor(null, p), 'Перетащи сюда игру'),
     note, el('ul.games', {}, rows), !rows.length && el('p', {}, 'Игр пока нет. Перетащи первую в поле выше.'), design && el('div.row', {}, design));
 }
@@ -259,7 +291,8 @@ function editor(g, pack) {
   const live = () => { art = null; vid.hidden = true; vid.pause(); again.hidden = true; snap.hidden = false; };
   const setArt = a => {
     art = a; color.value = a.color; paint(); still(a.cover);
-    if (a.video) { vid.src = URL.createObjectURL(a.video); vid.hidden = false; vid.play().catch(() => { }); } else vid.hidden = true;
+    const clip = a.phoneVideo || a.video;
+    if (clip) { vid.src = URL.createObjectURL(clip); vid.style.objectPosition = `50% ${a.phoneVideo ? a.focus * 100 : 50}%`; vid.hidden = false; vid.play().catch(() => { }); } else vid.hidden = true;
     snap.hidden = true; again.hidden = false;
   };
   again.onclick = live;
@@ -307,7 +340,7 @@ function editor(g, pack) {
       g.focus = art.focus; // какая часть кадра важнее, для афиши
       for (const k of ART) {
         if (g[k]) drop.push(g[k]);
-        g[k] = art[k] ? `covers/${s}-${id}${k.startsWith('phone') ? '-phone' : ''}.${art[k].type.includes('jpeg') ? 'jpg' : art[k].type.includes('mp4') ? 'mp4' : 'webm'}` : null;
+        g[k] = art[k] ? `covers/${s}-${id}${k.startsWith('phone') ? '-phone' : ''}.${EXT[art[k].type.split(';')[0]] || 'bin'}` : null;
         if (g[k]) files.push({ path: g[k], data: art[k] });
       }
     }

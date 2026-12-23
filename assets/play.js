@@ -1,81 +1,156 @@
 // Страница одной игры. Какая игра — написано в <body data-game="...">.
-import { el, loadData, logo, t, lang, langButtons, tile, clip, url, text, feedbackLink, toast, copy, gameFrame, touch } from './core.js';
+import { el, loadData, logo, t, lang, langButtons, tile, clip, url, text, feedbackLink, toast, copy, gameFrame, touch, icon, phoneDialog, morph } from './core.js';
 import { background } from './bg.js';
 
 document.documentElement.lang = lang;
-const app = document.querySelector('#app'), bg = background(.5);
-const icon = d => { const s = el('i.ico'); s.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`; return s; };
-const I = {
-  share: 'M12 15V3m0 0L7.500 7.500M12 3l4.500 4.500M5 12v7a1.500 1.500 0 0 0 1.500 1.500h11A1.500 1.500 0 0 0 19 19v-7',
-  full: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', back: 'M14.500 5 8 12l6.500 7', again: 'M19.500 12a7.500 7.500 0 1 1-2.300-5.400M19.500 3v4.500H15',
-  chat: 'M4 5h16v11H10l-4.500 4V16H4z',
-};
+const app = document.querySelector('#app'), body = document.body, bg = background(.5);
+if (!touch) body.classList.remove('playing');
+
+/** Пауза для любой игры: пока открыто меню, придерживаем её кадры, часы и звук. */
+function pausable(w) {
+  const raf = w.requestAnimationFrame.bind(w), cancel = w.cancelAnimationFrame.bind(w), clock = w.performance.now.bind(w.performance), sounds = new Set();
+  let held = [], lost = 0, since = 0, hushed = [];
+  w.requestAnimationFrame = fn => since ? -held.push(fn) : raf(ts => since ? held.push(fn) : fn(ts - lost));
+  w.cancelAnimationFrame = id => id < 0 ? delete held[-id - 1] : cancel(id);
+  w.performance.now = () => (since || clock()) - lost;
+  for (const k of ['AudioContext', 'webkitAudioContext']) if (w[k]) w[k] = new Proxy(w[k], { construct(C, args) { const a = new C(...args); sounds.add(a); return a; } });
+  return {
+    pause() { if (since) return; since = clock(); hushed = [...sounds].filter(a => a.state === 'running'); hushed.forEach(a => a.suspend()); },
+    resume() {
+      if (!since) return;
+      lost += clock() - since; since = 0; hushed.forEach(a => a.resume());
+      const go = held; held = []; go.forEach(fn => w.requestAnimationFrame(fn));
+    },
+  };
+}
 
 try {
   const { site, games } = await loadData();
-  const g = games.find(x => x.slug === document.body.dataset.game);
-  if (!g) { location.replace(url('')); throw new Error(t.gone); }
+  const g = games.find(x => x.slug === body.dataset.game), home = url('');
+  if (!g) { location.replace(home); throw new Error(t.gone); }
   document.title = g.title + ' | ' + site.name;
-  document.body.style.setProperty('--c', g.color);
-  document.body.dataset.orient = g.orient || 'landscape';
+  body.style.setProperty('--c', g.color);
+  body.dataset.orient = g.orient || 'landscape';
   bg.tint(g.color);
 
-  const tall = g.orient === 'portrait', stage = el('div.stage');
-  let frame = null;
-  const pic = clip(tall ? g.phone || g.cover : g.cover, tall ? g.phoneVideo || g.video : g.video, true);
+  const tall = g.orient === 'portrait', art = tall ? g.phone || g.cover : g.cover;
+  const stage = document.querySelector('.stage') || el('div.stage');
+  if (!stage.querySelector('.poster') && art) stage.append(el('img.poster', { src: url(art), alt: '' }));
+  const pic = clip(null, tall ? g.phoneVideo || g.video : g.video, true);
   const cover = el('button.cover', { type: 'button', 'aria-label': `${t.play}: ${g.title}`, onclick: () => play() }, pic, el('span.btn.hot', {}, t.play));
+  const fb = feedbackLink(site.contact, g), rest = games.filter(x => !x.hidden && x.slug !== g.slug).sort(() => Math.random() - .5).slice(0, 4);
 
-  let pushed = false;
-  /** auto — игра открылась сама, без нажатия: тогда полный экран включится с первым касанием. */
-  function play(auto) {
-    frame = gameFrame(g);
-    stage.replaceChildren(frame, el('button.exit', { type: 'button', 'aria-label': t.exit, onclick: () => pushed ? history.back() : stop() }, icon(I.back)));
-    document.body.classList.add('playing'); bg.pause(true); pic.stop();
-    if (!touch) return;
-    // Браузер разрешает полный экран только в ответ на касание. Пробуем, пока один раз не получится
-    let grown = false;
-    const grow = () => {
-      if (grown || !frame || document.fullscreenElement) return;
-      stage.requestFullscreen?.({ navigationUI: 'hide' }).then(() => { grown = true; }, e => console.info('fullscreen:', e.message));
-    };
-    const f = frame; // игра лежит на том же сайте, поэтому касания внутри неё видны и здесь
-    f.addEventListener('load', () => { try { f.contentWindow.addEventListener('pointerup', grow, true); f.contentWindow.addEventListener('touchend', grow, true); } catch { /* игра сама ушла на другой сайт */ } });
-    if (!auto) { history.pushState({ play: 1 }, ''); pushed = true; grow(); }
-  }
-  function stop() {
-    frame = null; pushed = false; stage.replaceChildren(cover); pic.play();
-    document.body.classList.remove('playing'); bg.pause(false);
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => { });
-  }
-  addEventListener('popstate', () => { if (frame && pushed) stop(); });
+  let frame = null, extra = [], hold = null, sheet = null, pushed = false;
+
+  /** На главную. Если пришли оттуда, возвращаемся на то же место страницы. */
+  const leave = () => {
+    const from = document.referrer.split(/[?#]/)[0];
+    if (!pushed && from === home && history.length > 1) history.back(); else location.href = home;
+  };
   const share = async () => {
     const link = url(g.slug + '/');
     if (touch && navigator.share) { try { await navigator.share({ title: g.title, url: link }); } catch { /* закрыли окно */ } return; }
     await copy(link); toast(t.copied);
   };
   const full = () => { if (!frame) play(); stage.requestFullscreen?.().then(() => frame?.focus()).catch(() => { }); };
-  const again = () => { frame?.remove(); play(); };
+  const again = () => { clear(); play(true); };
+  const act = (name, label, fn, cls = '') => el('button.btn' + cls, { type: 'button', onclick: fn }, icon(name), label);
 
-  stage.append(cover);
-  const fb = feedbackLink(site.contact, g), tag = text(g, 'tag'), desc = text(g, 'desc'), how = text(g, 'how');
+  /** Кнопка поверх игры. Её можно перетащить вверх или вниз, если она закрывает что-то в игре. */
+  function knob() {
+    const b = el('button.knob', { type: 'button', 'aria-label': `${t.menu}: ${t.leave}` }, icon('back'), el('span', {}, t.exit));
+    let y0 = null, top, moved, timer;
+    try { const y = +localStorage.site_knob; if (y) b.style.setProperty('--ky', y + '%'); } catch { /* хранилище закрыто */ }
+    if (touch) setTimeout(() => b.classList.add('calm'), 5000);
+    b.onpointerdown = e => { y0 = e.clientY; top = b.offsetTop; moved = false; b.setPointerCapture(e.pointerId); };
+    b.onpointermove = e => {
+      if (y0 === null || (!moved && Math.abs(e.clientY - y0) < 10)) return;
+      moved = true;
+      b.style.setProperty('--ky', Math.max(2, Math.min(88, (top + e.clientY - y0) / stage.clientHeight * 100)) + '%');
+    };
+    b.onpointerup = () => { if (moved) try { localStorage.site_knob = parseFloat(b.style.getPropertyValue('--ky')); } catch { /* не страшно */ } y0 = null; };
+    b.onpointercancel = () => { y0 = null; };
+    b.onclick = () => { if (!moved) menu(); };
+    b.wake = () => { b.classList.add('awake'); clearTimeout(timer); timer = setTimeout(() => b.classList.remove('awake'), 2200); };
+    return b;
+  }
+
+  function menu() {
+    if (sheet) return;
+    hold?.pause();
+    const close = () => { sheet?.remove(); sheet = null; removeEventListener('keydown', esc); hold?.resume(); frame?.focus(); };
+    const esc = e => { if (e.key === 'Escape') close(); };
+    const go = fn => () => { close(); fn(); };
+    const out = el('button.btn.hot', { type: 'button', onclick: leave }, icon('back'), t.leave);
+    sheet = el('div.sheet', { role: 'dialog', 'aria-modal': 'true', 'aria-label': t.menu, onclick: e => { if (e.target === sheet) close(); } }, el('div.panel', {},
+      el('h2', {}, g.title), out, el('button.btn', { type: 'button', onclick: close }, t.resume),
+      el('div.two', {}, act('again', t.restart, go(again)), act('share', t.share, share),
+        fb && el('a.btn', { href: fb, target: '_blank', rel: 'noopener' }, icon('chat'), t.feedback),
+        touch ? act('info', t.about, go(() => pushed ? history.back() : stop())) : act('small', t.window, go(() => document.exitFullscreen().catch(() => { })))),
+      rest.length > 0 && el('div.more', {}, rest.slice(0, 3).map(x => el('a', { href: url(x.slug + '/') }, el('img', { src: url(x.phone || x.cover), alt: '' }), x.title)))));
+    stage.append(sheet); addEventListener('keydown', esc); out.focus({ preventScroll: true });
+  }
+
+  /** auto — игра открылась сама, без нажатия: тогда полный экран включится с первым касанием. */
+  function play(auto) {
+    if (frame) return;
+    frame = gameFrame(g); frame.classList.add('wait');
+    const f = frame, loader = el('div.loader', { role: 'progressbar', 'aria-label': t.loading }), b = knob();
+    let grown = false; // браузер разрешает полный экран только в ответ на касание: пробуем, пока один раз не получится
+    const grow = () => {
+      if (!touch || grown || frame !== f || document.fullscreenElement) return;
+      stage.requestFullscreen?.({ navigationUI: 'hide' }).then(() => { grown = true; }, e => console.info('fullscreen:', e.message));
+    };
+    f.addEventListener('load', () => {
+      f.classList.remove('wait'); loader.remove();
+      try { // игра лежит на том же сайте, поэтому её касания, кадры и звук видны и здесь
+        const w = f.contentWindow;
+        for (const k of ['pointerup', 'touchend']) w.addEventListener(k, grow, true);
+        w.addEventListener('pointermove', b.wake, true); hold = pausable(w);
+      } catch { /* игра сама ушла на другой сайт */ }
+    });
+    stage.addEventListener('pointermove', b.wake);
+    extra = [f, loader, b]; cover.remove(); pic.stop(); stage.append(...extra);
+    body.classList.add('playing'); bg.pause(true); b.wake();
+    if (touch && !auto) { history.pushState({ play: 1 }, ''); pushed = true; grow(); }
+  }
+  const clear = () => { extra.forEach(n => n.remove()); extra = []; sheet?.remove(); sheet = null; frame = null; hold = null; };
+  function stop() {
+    clear(); pushed = false; stage.append(cover); pic.play();
+    body.classList.remove('playing'); bg.pause(false);
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => { });
+  }
+  addEventListener('popstate', () => { if (frame && pushed) stop(); });
+
+  const tag = text(g, 'tag'), desc = text(g, 'desc'), how = text(g, 'how');
   const day = new Date(g.updated).toLocaleDateString({ en: 'en-GB', uk: 'uk-UA', ru: 'ru-RU' }[lang], { day: 'numeric', month: 'long', year: 'numeric' });
-  const act = (d, label, fn) => el('button.btn', { type: 'button', onclick: fn }, icon(d), label);
   const info = el('section.info', {},
     el('h1', {}, g.title, tag && el('span', {}, tag)),
     desc && el('p.desc', {}, desc),
-    el('div.acts', {}, act(I.share, t.share, share), !touch && act(I.full, t.full, full), !touch && act(I.again, t.restart, again),
-      fb && el('a.btn', { href: fb, target: '_blank', rel: 'noopener' }, icon(I.chat), t.feedback)),
+    el('div.acts', {}, !touch && act('full', t.full, full), !touch && act('again', t.restart, again), !touch && act('phone', t.onPhone, () => phoneDialog(g)), act('share', t.share, share),
+      fb && el('a.btn', { href: fb, target: '_blank', rel: 'noopener' }, icon('chat'), t.feedback)),
     how && el('div.how', {}, el('h2', {}, t.how), el('p', {}, how)),
     el('p.meta', {}, `${t.version} ${g.v}, ${t.updated} ${day}`));
 
-  const rest = games.filter(x => !x.hidden && x.slug !== g.slug).sort(() => Math.random() - .5).slice(0, 4);
-  app.append(
-    el('header.bar', {}, el('a', { href: url(''), 'aria-label': `${site.name}, ${t.all}` }, logo(site.name)), el('a.plain', { href: url('') + '#games' }, t.all), langButtons()),
-    el('main', {}, stage, info),
-    rest.length ? el('section.rest', {}, el('h2', {}, t.more), el('div.grid', { style: { '--cols': Math.max(3, rest.length) } }, rest.map(tile))) : '');
+  const back = el('a.btn.back', { href: home, 'aria-label': t.leave, onclick: e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); leave(); } }, icon('back'), t.leave);
+  const bar = document.querySelector('header.bar') || el('header.bar'), main = stage.closest('main') || el('main', {}, stage);
+  bar.append(back, el('span.fit', {}, el('a', { href: home, 'aria-label': site.name }, logo(site.name))), el('a.plain', { href: home + '#games' }, t.all), langButtons());
+  main.append(info);
+  if (!bar.isConnected) app.prepend(bar);
+  if (!main.isConnected) app.append(main);
+  if (rest.length) app.append(el('section.rest', {}, el('h2', {}, t.more), el('div.grid', { style: { '--cols': Math.max(3, rest.length) } }, rest.map(tile))));
+  stage.append(cover);
+  morph(href => { // уходим в другую игру: вырастает её плитка, а не этот экран
+    const n = href !== location.href.split(/[?#]/)[0] && document.querySelector(`.rest .tile[href="${href}"]`);
+    if (n) stage.style.viewTransitionName = 'none';
+    return n;
+  });
+  addEventListener('pageshow', e => { if (e.persisted) stage.style.viewTransitionName = ''; });
+
   // С телефона ссылка на игру сразу открывает игру на весь экран
   if (touch) play(true); else pic.play();
 } catch (e) {
   console.error(e);
-  if (!app.childElementCount) app.append(el('p.err', {}, t.fail));
+  body.classList.remove('playing');
+  if (!app.querySelector('.info')) app.append(el('p.err', {}, t.fail));
 }

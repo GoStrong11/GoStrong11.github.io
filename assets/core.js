@@ -1,4 +1,6 @@
 // Общее для всех страниц: данные, язык, логотип, плитка игры.
+import { qrSvg } from './qr.js';
+
 export const ROOT = new URL('../', import.meta.url);
 
 const T = {
@@ -8,6 +10,8 @@ const T = {
     empty: 'Games are coming soon', search: 'Find a game', none: 'No such game', share: 'Share', copied: 'Link copied', full: 'Full screen',
     exit: 'Exit', restart: 'Restart', feedback: 'Send feedback', write: 'Write to us', how: 'Controls', more: 'More games',
     updated: 'updated', version: 'Version', gone: 'This game was not found', fail: 'Could not load the games. Refresh the page', kb: 'KB', mb: 'MB',
+    leave: 'Back to the site', resume: 'Keep playing', about: 'About the game', window: 'Exit full screen', big: 'Open game page', loading: 'Loading',
+    onPhone: 'Play on phone', scan: 'Point your phone camera at the code', copyLink: 'Copy link', close: 'Close', menu: 'Game menu', down: 'To the games',
     msg: (g, v, d) => `Feedback on ${g} (version ${v})\n${d}\n\n`,
   },
   uk: {
@@ -16,6 +20,8 @@ const T = {
     empty: 'Ігри скоро з’являться', search: 'Знайти гру', none: 'Такої гри немає', share: 'Поділитися', copied: 'Посилання скопійовано', full: 'На весь екран',
     exit: 'Вийти', restart: 'Спочатку', feedback: 'Написати відгук', write: 'Написати нам', how: 'Керування', more: 'Ще ігри',
     updated: 'оновлено', version: 'Версія', gone: 'Цю гру не знайдено', fail: 'Не вдалося завантажити ігри. Онови сторінку', kb: 'КБ', mb: 'МБ',
+    leave: 'Повернутися на сайт', resume: 'Грати далі', about: 'Про гру', window: 'Вийти з повного екрана', big: 'Відкрити сторінку гри', loading: 'Завантаження',
+    onPhone: 'Грати на телефоні', scan: 'Наведи камеру телефона на код', copyLink: 'Скопіювати посилання', close: 'Закрити', menu: 'Меню гри', down: 'До ігор',
     msg: (g, v, d) => `Відгук про гру ${g} (версія ${v})\n${d}\n\n`,
   },
   ru: {
@@ -24,6 +30,8 @@ const T = {
     empty: 'Игры скоро появятся', search: 'Найти игру', none: 'Такой игры нет', share: 'Поделиться', copied: 'Ссылка скопирована', full: 'На весь экран',
     exit: 'Выйти', restart: 'Заново', feedback: 'Написать отзыв', write: 'Написать нам', how: 'Управление', more: 'Ещё игры',
     updated: 'обновлена', version: 'Версия', gone: 'Эта игра не нашлась', fail: 'Не получилось загрузить игры. Обнови страницу', kb: 'КБ', mb: 'МБ',
+    leave: 'Вернуться на сайт', resume: 'Играть дальше', about: 'Об игре', window: 'Выйти из полного экрана', big: 'Открыть страницу игры', loading: 'Загрузка',
+    onPhone: 'Играть на телефоне', scan: 'Наведи камеру телефона на код', copyLink: 'Скопировать ссылку', close: 'Закрыть', menu: 'Меню игры', down: 'К играм',
     msg: (g, v, d) => `Отзыв об игре ${g} (версия ${v})\n${d}\n\n`,
   },
 };
@@ -78,17 +86,49 @@ const STICK = i => `<svg viewBox="0 0 44 100" aria-hidden="true"><defs><linearGr
 
 /** Логотип: первая I в названии становится джойстиком. */
 export function logo(name) {
-  const box = el('span.logo', { role: 'img', 'aria-label': name });
+  const box = el('span.logo', { role: 'img', 'aria-label': name, style: { '--em': name.length * .74 } });
   let used = false;
   for (const ch of name.toUpperCase()) {
     if (!used && /[IІ]/.test(ch)) { used = true; const s = el('span.stick'); s.innerHTML = STICK(uid++); box.append(s); }
     else box.append(ch === ' ' ? '\u00a0' : ch);
   }
+  // Ширина названия в долях размера букв: по ней стили подбирают размер, чтобы оно влезло в своё место целиком
+  const measure = () => { const size = parseFloat(getComputedStyle(box).fontSize); if (box.offsetWidth && size) box.style.setProperty('--em', (box.offsetWidth + 1) / size); };
+  document.fonts?.load('900 40px Outfit', name).then(() => requestAnimationFrame(measure)).catch(() => { });
   return box;
 }
 
 export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || !!navigator.connection?.saveData;
 export const touch = matchMedia('(pointer: coarse)').matches;
+
+const icons = {
+  share: 'M12 15V3m0 0L7.500 7.500M12 3l4.500 4.500M5 12v7a1.500 1.500 0 0 0 1.500 1.500h11A1.500 1.500 0 0 0 19 19v-7',
+  full: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', small: 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5', back: 'M14.500 5 8 12l6.500 7', again: 'M19.500 12a7.500 7.500 0 1 1-2.300-5.400M19.500 3v4.500H15',
+  chat: 'M4 5h16v11H10l-4.500 4V16H4z', info: 'M12 11v6M12 7.200v.1M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', phone: 'M8 3h8a1.500 1.500 0 0 1 1.500 1.500v15A1.500 1.500 0 0 1 16 21H8a1.500 1.500 0 0 1-1.500-1.500v-15A1.500 1.500 0 0 1 8 3zM11 18h2',
+  down: 'M5 9l7 7 7-7', cross: 'M6 6l12 12M18 6 6 18',
+};
+export function icon(name) { const s = el('i.ico'); s.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[name]}"/></svg>`; return s; }
+
+/** Окно с QR-кодом: навёл камеру телефона, и игра открылась на нём. */
+export function phoneDialog(g) {
+  const link = url(g.slug + '/'), code = el('div.qr'), box = el('dialog.phonebox', { 'aria-label': t.onPhone, onclick: e => { if (e.target === box) box.close(); }, onclose: () => box.remove() },
+    el('div', {}, el('button.x', { type: 'button', 'aria-label': t.close, onclick: () => box.close() }, icon('cross')), code, el('h2', {}, g.title), el('p', {}, t.scan),
+      el('button.btn', { type: 'button', onclick: async () => { await copy(link); box.close(); toast(t.copied); } }, t.copyLink)));
+  code.innerHTML = qrSvg(link);
+  document.body.append(box); box.showModal();
+}
+
+/** Плавный переход между страницами: плитка или экран устройства вырастает в игру и обратно. find(адрес) возвращает элемент, который превращается. */
+export function morph(find) {
+  const grow = (vt, href) => {
+    const n = vt && href && find(new URL(href).href.split(/[?#]/)[0]);
+    if (!n) return;
+    n.style.viewTransitionName = 'game';
+    vt.finished.catch(() => { }).finally(() => { n.style.viewTransitionName = ''; });
+  };
+  addEventListener('pageswap', e => grow(e.viewTransition, e.activation?.entry?.url));
+  addEventListener('pagereveal', e => grow(e.viewTransition, window.navigation?.activation?.from?.url));
+}
 
 /** Картинка игры, поверх которой по команде play() проявляется живое превью. */
 export function clip(img, video, eager) {
@@ -110,7 +150,7 @@ export function clip(img, video, eager) {
 /** Афиша игры для сетки. */
 export function tile(g) {
   const pic = clip(g.phone || g.cover, g.phone ? g.phoneVideo : g.video);
-  const a = el('a.tile', { href: url(g.slug + '/'), style: { '--c': g.color, '--fy': g.phone ? Math.min(100, (g.focus ?? .4) * 125) + '%' : '50%' } }, pic,
+  const a = el('a.tile', { href: url(g.slug + '/'), 'data-slug': g.slug, style: { '--c': g.color, '--fy': g.phone ? Math.min(100, (g.focus ?? .4) * 125) + '%' : '50%' } }, pic,
     el('span.cap', {}, el('b', {}, g.title), text(g, 'tag') && el('span', {}, text(g, 'tag'))), el('i.go', { 'aria-hidden': 'true' }));
   if (!touch) {
     a.addEventListener('pointerenter', pic.play); a.addEventListener('pointerleave', () => { pic.stop(); a.style.removeProperty('--rx'); a.style.removeProperty('--ry'); });
