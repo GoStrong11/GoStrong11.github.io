@@ -186,7 +186,7 @@
    "slug": "ghost-plate",
    "title": "Ghost Plate",
    "desc": {},
-   "color": "#57405f",
+   "color": "#bf4967",
    "orient": "landscape",
    "v": 1,
    "tag": {},
@@ -211,7 +211,12 @@
    ],
    "entry": "ghost-plate.html",
    "size": 380838,
-   "updated": "2026-12-23T08:02:42.131Z"
+   "updated": "2026-12-23T08:02:42.131Z",
+   "focus": 0.5,
+   "cover": "covers/ghost-plate-mxzwx2q1.jpg",
+   "phone": null,
+   "video": "covers/ghost-plate-mxzwx2q1.mp4",
+   "phoneVideo": null
   },
   {
    "slug": "cosmic-merge",
@@ -248,6 +253,6 @@
    "phoneVideo": "covers/cosmic-merge-mxzfmyds-phone.mp4"
   }
  ],
- "stamp": 1798016995765,
+ "stamp": 1798017034710,
  "code": "mxzghjs8"
 }
