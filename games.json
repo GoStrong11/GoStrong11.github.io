@@ -109,7 +109,7 @@
    "slug": "runaway-tub",
    "title": "Runaway Tub",
    "desc": {},
-   "color": "#00b3a7",
+   "color": "#4483c6",
    "orient": "landscape",
    "v": 1,
    "tag": {},
@@ -133,7 +133,12 @@
    ],
    "entry": "runaway-tub.html",
    "size": 343373,
-   "updated": "2026-12-23T08:01:55.443Z"
+   "updated": "2026-12-23T08:01:55.443Z",
+   "focus": 0.73,
+   "cover": "covers/runaway-tub-mxzuk3kq.jpg",
+   "phone": null,
+   "video": "covers/runaway-tub-mxzuk3kq.mp4",
+   "phoneVideo": null
   },
   {
    "slug": "chop-boss",
@@ -238,6 +243,6 @@
    "phoneVideo": "covers/cosmic-merge-mxzfmyds-phone.mp4"
   }
  ],
- "stamp": 1798013001612,
+ "stamp": 1798013070004,
  "code": "mxzghjs8"
 }
