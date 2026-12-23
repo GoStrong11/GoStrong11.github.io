@@ -1,0 +1,32 @@
+/* ================= КОЗА: шерсть слоями, челюсть, уши, глаза с поперечным зрачком ================= */
+const GOATF = FRAG+`#define TAU 6.28318
+in vec3 vP,vN,vW;in float vA,vJ;flat in int vM;uniform mat3 uR;uniform vec4 uCam,uLk,uG;uniform float uSh;uniform vec3 uHi;out vec4 o;
+${GLSL_LIT}
+void main(){{vec3 w=vW-vec3(0,${POT.y}.,${POT.z}.);vec3 q=vec3(w.x,(w.y+w.z)*.7071,(w.z-w.y)*.7071)/${POT.r}.,E=vec3(0,3.6325,3.0513);float s=(-.42-E.y)/(q.y-E.y);if(s<1.&&s>0.&&E.z+(q.z-E.z)*s>-4.35)discard;}vec3 p=vP,v=normalize(vec3(0,0,uCam.w)-vW),n=normalize(vN);Mt m=Mt(vec3(.5),.8,0.,.5,vec3(0),vec3(0),.5);float ao=vA;
+ if(vM>1&&uSh>0.)discard;const float FL=.062;
+ if(vM<2){float L=uSh/FL,t=1.-vJ,ax=abs(p.x);bool mo=uG.w>.08&&p.z>.3&&vJ>.002&&vJ<.998;
+  // открытая пасть: тёмное нёбо, язык с бороздкой, нижние зубы
+  if(mo){if(uSh>0.)discard;float e=pow(ax/.098,3.)+pow(abs(t*2.-1.),5.);if(e<1.&&p.z>.45){float k=ax/.076,h=.60*sqrt(max(0.,1.-k*k)),tg=smoothstep(.03,-.03,t-h),th=smoothstep(.02,-.02,t-.20+k*k*.05)*step(ax,.060)*smoothstep(.0015,.004,abs(fract(ax/.030)-.0)*.030);vec3 c=mix(vec3(.06,.012,.012),vec3(.012,.003,.004),t);c=mix(c,vec3(.66,.20,.19)*(.45+.75*smoothstep(0.,.5,h-t))*mix(.62,1.,smoothstep(0.,.018,ax))+.25*smoothstep(.10,.0,length(vec2(ax-.032,(t-.40)*.16))*3.),tg);c=mix(c,vec3(.90,.84,.70)*(.6+t*2.),th);o=vec4(c*smoothstep(1.,.72,e)*(uSunC*.26+uSky*.6),1);return;}}vec3 q=p*8.6-vec3(sign(p.x)*.35,-1.,.25)*L*.055;vec4 c=texture(uV,q,-1.);if(mo)c=vec4(.5);float eye=length(p-vec3(sign(p.x)*.24,.23,.40));
+  if(uSh>0.){float h=1.12-c.r*1.15-.26*c.b;h-=smoothstep(.27,.17,eye)*.9;h-=smoothstep(.66,.90,p.z)*.55;if(h<L)discard;}
+  float bl=abs(p.x)-.10-.34*smoothstep(.30,.75,p.z)-.05*smoothstep(.1,.6,p.y)+.10*(nz(p*3.+uG.x)-.5);float br=smoothstep(-.02,.09,bl)*smoothstep(-.42,-.10,p.y+.25*smoothstep(.3,.6,abs(p.x)));vec3 wh=vec3(.86,.78,.66),bn=mix(vec3(.36,.145,.045),vec3(.62,.30,.11),nz(p*5.));bn=mix(bn,vec3(.16,.06,.025),smoothstep(.55,1.05,abs(p.x)));m.a=mix(wh,bn,br);m.a*=(.80+.34*c.b)*1.35;m.a=mix(m.a,m.a*vec3(.62,.50,.44),smoothstep(.235,.185,eye)*.45);
+  n=normalize(n+(gz(q*4.)*.7+vec3(0,-.2,0))*.42);ao*=mix(.40,1.10,uSh>0.?L:0.);m.r=.80;m.s=.95;m.o=.35;float nv=max(dot(normalize(uR*n),v),0.);m.e=m.a*uSky*.12*L+m.a*uKey*uSunC*pow(1.-nv,2.5)*.55*L;vec3 N=normalize(uR*n);float nl=dot(N,uSun),u=dot(N,vec3(0,.7071,.7071));o=vec4(m.a*(uSunC*max((nl+.52)/1.52,0.)*mix(1.,ao,.55)*.54+mix(uGnd,uSky,u*.5+.5)*ao*1.02+uKey*uSunC*pow(1.-nv,3.)*max(dot(N,vec3(.68,.68,-.28)),0.)*.75*ao+uBo*max(-u,0.)*.55*ao+m.a*uSunC*.28*(pow(1.-nv,2.)+.35*max(-nl,0.))*ao)+m.e,1);return;}
+ else if(vM==5){vec3 c=vec3(sign(p.x)*.24,.23,.375),e=normalize(p-c);vec3 f=normalize(vec3(sign(p.x)*.13+uLk.x*.62,uLk.y*.62+.02,.92));vec3 r=normalize(cross(vec3(0,1,0),f)),u=cross(f,r);vec2 k=vec2(dot(e,r),dot(e,u));float d=length(k),fr=dot(e,f);
+  float pu=length(max(abs(k)-vec2(.21,.045*uLk.w),0.))-.175*mix(1.,1.25,step(1.5,uLk.w));vec3 ir=mix(vec3(.80,.40,.03),vec3(1.05,.78,.20),smoothstep(.35,-.45,k.y)*.8+.35*(nz(vec3(atan(k.y,k.x)*7.,d*3.,2.))-.5));ir*=mix(.45,1.15,smoothstep(.55,-.35,k.y));ir=mix(ir,vec3(.10,.035,.01),smoothstep(.62,.84,d));
+  m.a=mix(vec3(.72,.62,.54),ir,smoothstep(.90,.84,d)*step(0.,fr));m.a=mix(m.a,vec3(.006),smoothstep(.03,-.02,pu)*step(0.,fr));m.r=.04;m.o=.55;m.s=.3;m.e=ir*.22*smoothstep(.8,.3,d)*smoothstep(-.02,.05,pu);
+  m.e+=vec3(2.3,2.2,2.)*smoothstep(.155,.115,length((k-vec2(-.25,.30))*vec2(1.,.9)))+vec3(1.)*smoothstep(.075,.045,length(k-vec2(.27,-.24)));
+  float sd=k.x*sign(p.x);float lid=mix(.60,-.80,uLk.z)+.10*sd-uG.y*.5*(.5-sd)-.30*k.x*k.x;float lo=-.80+.62*uG.z-.10*k.x*k.x;float ld=min(lid-e.y,e.y-lo);if(ld<0.){m.a=mix(vec3(.36,.17,.09),vec3(.60,.33,.19),nz(p*20.));m.r=.7;m.o=.4;m.e=vec3(0);m.a*=mix(.15,1.25,smoothstep(.0,.11,-ld));}else{ao*=mix(.30,1.,smoothstep(.0,.34,lid-e.y));m.e*=step(.05,ld);}}
+ else if(vM==6){m.a=mix(vec3(.62,.27,.24),vec3(.86,.50,.44),nz(p*9.));m.r=p.z>.8?.22:.75;m.e=p.z>.8?vec3(0):m.a*uKey*uSunC*.05;m.s=1.;n=normalize(n+gz(p*26.)*.5);}
+ else if(vM==7){float q=sin((p.y-p.z*.8)*52.);m.a=mix(vec3(.13,.085,.05),vec3(.60,.46,.30),smoothstep(-.8,.9,q)*.6+.4*nz(p*vec3(20,6,20)));m.r=.34;n=normalize(n+gz(p*20.)*.3);}
+ else{m.a=vec3(.42,.10,.10);m.r=.25;m.s=1.;}
+ vec3 c=lit(m,normalize(uR*n),v,ao)+uHi*pow(1.-max(dot(normalize(uR*n),v),0.),2.);o=vec4(c,1);}`;
+let goatP = null, hoofF = null;
+/* состояние козы: куда смотрит, челюсть, уши, веки, настроение */
+const goat = {x:0, y:0, yv:0, up:1, look:[0,0], yaw:0, pitch:0, roll:0, jaw:0, chew:0, blink:0, nb:2, ear:[0,0], earT:[0,0], mad:0, joy:0, pu:1, hop:0, bite:0, mouth:null, glasses:0, hide:0, seed:3.1};
+const rotAt = (pv, m) => { const t = V.add(pv,M3.ap(m,pv),-1); return [m[0],m[1],m[2],0,m[3],m[4],m[5],0,m[6],m[7],m[8],0,t[0],t[1],t[2],1]; };
+const GP = () => world(goat.x,.20+goat.y-goat.hide*1.7+goat.hop,-4.62-goat.hide*.5), GS = 292;
+function goatRot(){ return M3.mul(M3.axis([1,0,0],.36+goat.pitch),M3.mul(M3.axis([0,1,0],goat.yaw),M3.axis([0,0,1],goat.roll))); }
+const goatMouth = () => V.add(GP(),M3.ap(goatRot(),[0,-.30*GS,.85*GS])); // где пасть, чтобы ловить половинки
+function drawGoat(){ const me = MESH.goat; if (!me || !goatP || !goatP.ready()) return; const R = goatRot(), p = GP(), j = M3.id(), I = [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]; const B = [...I,...rotAt([0,-.10,.10],M3.axis([1,0,0],goat.jaw*.46)),...rotAt([-.44,.26,-.04],M3.mul(M3.axis([0,0,1],-goat.ear[0]),M3.axis([0,1,0],goat.ear[0]*.6))),...rotAt([.44,.26,-.04],M3.mul(M3.axis([0,0,1],goat.ear[1]),M3.axis([0,1,0],-goat.ear[1]*.6))),...I,...I,...I];
+  gl.enable(gl.CULL_FACE); // то, что ниже края стола, убирает сам шейдер: коза стоит за столом
+  use(goatP,{...LIGHT,uN:0,uV:1,uS:2,uR:R,uP:[...p,GS],uPv:ZERO,uQ:ONE,uCam:camV,uB:B,uF:[time,goat.seed,1,.9],uLk:[goat.look[0]-goat.yaw*.5,goat.look[1],goat.blink,goat.pu],uG:[goat.seed,goat.mad,min(.9,goat.joy),goat.jaw],uHi:ZERO,uW:[sin(time*1.3)*.25,0,0,0],uCa:ZERO,uCb:ZERO,uCc:ZERO}); bind(0,N3,gl.TEXTURE_3D); bind(1,C3,gl.TEXTURE_3D); bind(2,me.s,gl.TEXTURE_3D); gl.bindVertexArray(me.va); const n = quality > .8 ? 10 : 8; for (let i = n-1; i >= 0; i--) { setU(goatP,{uSh:i/(n-1)*.062}); gl.drawElements(gl.TRIANGLES,me.n,me.t,0); }
+  if (goat.glasses > .01) for (const s of [-1,1]) { const k = back(goat.glasses), q = V.add(p,M3.ap(R,[s*.262*GS,(.245+(1-k)*1.2)*GS,.60*GS])); drawFruit({f:s < 0 ? 'blood' : 'orange',p:q,R:M3.mul(R,M3.mul(M3.axis([0,1,0],s*.16),M3.axis([1,0,0],1.45))),s:.265*GS*k,c:[[0,1,0,.06]],q:[1,.36,1],seed:.7,sh:1}); } }
