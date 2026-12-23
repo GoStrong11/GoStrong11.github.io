@@ -44,6 +44,40 @@
    "focus": 0.5
   },
   {
+   "slug": "chop-boss",
+   "focus": 0.17,
+   "title": "Chop Boss",
+   "desc": {
+    "en": "Throw knives at a spinning target on a circus stage. Do not hit the blades already stuck in it, and make your way to the bosses.",
+    "uk": "Кидай ножі в мішень, що крутиться на цирковій сцені. Не влуч у клинки, які вже стирчать, і дійди до босів.",
+    "ru": "Метай ножи в крутящуюся мишень на цирковой сцене. Не попади по уже воткнутым клинкам и доберись до боссов."
+   },
+   "color": "#c3382d",
+   "orient": "portrait",
+   "v": 1,
+   "tag": {
+    "en": "Knives on Stage",
+    "uk": "Ножі на сцені",
+    "ru": "Ножи на сцене"
+   },
+   "how": {
+    "en": "Tap or click to throw a knife.",
+    "uk": "Натисни на екран, щоб кинути ніж.",
+    "ru": "Нажми на экран, чтобы бросить нож."
+   },
+   "hidden": false,
+   "files": [
+    "index.html"
+   ],
+   "entry": "index.html",
+   "size": 97914,
+   "updated": "2026-12-23T00:14:37.183Z",
+   "cover": "covers/chop-boss-mxzfi2cd.jpg",
+   "phone": "covers/chop-boss-mxzfi2cd-phone.webp",
+   "video": null,
+   "phoneVideo": "covers/chop-boss-mxzfi2cd-phone.mp4"
+  },
+  {
    "slug": "slice-goat",
    "title": "SLICE GOAT",
    "desc": {},
@@ -77,40 +111,6 @@
    "entry": "slice-goat.html",
    "size": 344822,
    "updated": "2026-12-23T08:03:21.235Z"
-  },
-  {
-   "slug": "chop-boss",
-   "focus": 0.17,
-   "title": "Chop Boss",
-   "desc": {
-    "en": "Throw knives at a spinning target on a circus stage. Do not hit the blades already stuck in it, and make your way to the bosses.",
-    "uk": "Кидай ножі в мішень, що крутиться на цирковій сцені. Не влуч у клинки, які вже стирчать, і дійди до босів.",
-    "ru": "Метай ножи в крутящуюся мишень на цирковой сцене. Не попади по уже воткнутым клинкам и доберись до боссов."
-   },
-   "color": "#c3382d",
-   "orient": "portrait",
-   "v": 1,
-   "tag": {
-    "en": "Knives on Stage",
-    "uk": "Ножі на сцені",
-    "ru": "Ножи на сцене"
-   },
-   "how": {
-    "en": "Tap or click to throw a knife.",
-    "uk": "Натисни на екран, щоб кинути ніж.",
-    "ru": "Нажми на экран, чтобы бросить нож."
-   },
-   "hidden": false,
-   "files": [
-    "index.html"
-   ],
-   "entry": "index.html",
-   "size": 97914,
-   "updated": "2026-12-23T00:14:37.183Z",
-   "cover": "covers/chop-boss-mxzfi2cd.jpg",
-   "phone": "covers/chop-boss-mxzfi2cd-phone.webp",
-   "video": null,
-   "phoneVideo": "covers/chop-boss-mxzfi2cd-phone.mp4"
   },
   {
    "slug": "mighty-keep",
@@ -243,6 +243,6 @@
    "phoneVideo": "covers/cosmic-merge-mxzfmyds-phone.mp4"
   }
  ],
- "stamp": 1798016844196,
+ "stamp": 1798016849952,
  "code": "mxzghjs8"
 }
