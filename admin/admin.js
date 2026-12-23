@@ -57,7 +57,7 @@ const FONTS = '<link rel="preconnect" href="https://fonts.googleapis.com">\n<lin
 
 function og(title, desc, image, link) {
   return [`<meta property="og:type" content="website">`, `<meta property="og:title" content="${esc(title)}">`, desc && `<meta property="og:description" content="${esc(desc)}">`,
-    `<meta property="og:url" content="${esc(link)}">`, image && `<meta property="og:image" content="${esc(gh.live + image)}">\n<meta property="og:image:width" content="1280">\n<meta property="og:image:height" content="800">`,
+    `<meta property="og:url" content="${esc(link)}">`, image && `<meta property="og:image" content="${esc(gh.live + image)}">`,
     `<meta name="twitter:card" content="summary_large_image">`].filter(Boolean).join('\n');
 }
 
@@ -87,7 +87,7 @@ ${FONTS}
 <link rel="stylesheet" href="../assets/site.css">
 </head>
 <body class="game playing" data-game="${esc(g.slug)}" data-orient="${tall ? 'portrait' : 'landscape'}" style="--c:${esc(g.color)}">
-<div id="app"><header class="bar"></header><main><div class="stage">${poster ? `<img class="poster" src="../${esc(poster)}" alt="">` : ''}</div></main></div>
+<div id="app"><header class="bar"></header><main><div class="stage">${poster ? `<picture>${g.phone && !tall ? `<source media="(max-aspect-ratio: 1/1)" srcset="../${esc(g.phone)}">` : ''}<img class="poster" src="../${esc(poster)}" alt=""></picture>` : ''}</div></main></div>
 <script type="module" src="../assets/play.js"></script>
 </body>
 </html>
@@ -194,20 +194,35 @@ async function codeFiles() {
   return out;
 }
 
-/** Обновление сайта из папки на компьютере: код и обложки, если здесь они сняты позже. Игры и настройки не трогает. */
+/** На сайте одна обложка, на компьютере другая: показываем обе и спрашиваем, какую оставить. true — взять с компьютера. */
+const choose = (g, m) => new Promise(ok => {
+  const pick = (mine, src, label) => el('button.btn', { type: 'button', onclick: () => { box.returnValue = mine; box.close(); } }, el('img', { src, alt: '' }), label);
+  const box = el('dialog.choose', { onclose: () => { box.remove(); ok(box.returnValue === 'new'); } }, el('h2', {}, `${g.title}: какую картинку оставить?`),
+    el('div', {}, pick('old', gh.live + g.cover, 'Ту, что сейчас на сайте'), pick('new', '../' + m.cover, 'Новую, с компьютера')));
+  document.body.append(box); box.showModal();
+});
+
+/** Обновление сайта из папки на компьютере: код и обложки, если здесь они сняты позже. Пустые описания берёт отсюда же. Сами игры и настройки не трогает. */
 async function pushDesign(say) {
   say('Готовлю файлы…');
   data = JSON.parse(await gh.read('games.json')); data.stamp = Date.now(); data.code = data.stamp.toString(36);
   const mine = JSON.parse(await (await local('games.json')).text()).games, art = [], drop = [];
   for (const g of data.games) {
     const m = mine.find(x => x.slug === g.slug);
-    if (!m || shotAt(m) <= shotAt(g)) continue;
+    if (!m) continue;
+    for (const k of ['tag', 'desc', 'how']) if (!main_(g[k]) && main_(m[k])) g[k] = m[k];
+    const at = shotAt(m), other = at && at < shotAt(g) && g.asked !== at; // на сайте обложка новее: спрашиваем один раз и запоминаем ответ
+    if (other) g.asked = at;
+    if (at <= shotAt(g) && !(other && await choose(g, m))) { // оставляем ту, что на сайте, и только добавляем вертикальную для телефона, если такой нет
+      if (!g.phone && m.phone) for (const k of ['phone', 'phoneVideo']) { g[k] = m[k] || null; g.focus = m.focus; if (g[k]) art.push({ path: g[k], data: await local(g[k]) }); }
+      continue;
+    }
     for (const k of ART) {
       if (g[k]) drop.push(g[k]);
       g[k] = m[k] || null;
       if (g[k]) art.push({ path: g[k], data: await local(g[k]) });
     }
-    g.focus = m.focus;
+    Object.assign(g, { focus: m.focus, color: m.color, orient: m.orient });
   }
   await gh.commit('Обновление сайта', [...await codeFiles(), ...art, ...data.games.map(g => ({ path: g.slug + '/index.html', data: gamePage(g) })),
     { path: 'games.json', data: JSON.stringify(data, null, 1) }], drop, p => say(`Загружаю… ${Math.round(p * 100)}%`));
@@ -234,7 +249,7 @@ function main() {
   const act = (label, title, fn, cls = '') => job(el('button.btn' + cls, { type: 'button', title }, label), note, fn);
   const rows = data.games.map((g, i) => el('li', { style: { '--c': g.color } },
     g.cover ? el('img', { src: gh.live + g.cover, alt: '', loading: 'lazy' }) : el('span.noimg'),
-    el('div.what', {}, el('b', {}, g.title), el('small', {}, `Версия ${g.v}` + (g.hidden ? ', видна только по ссылке' : '') + (i === 0 && !g.hidden ? ', главная на сайте' : ''))),
+    el('div.what', {}, el('b', {}, g.title), el('small', {}, `Версия ${g.v}` + (g.hidden ? ', видна только по ссылке' : '') + (i === 0 && !g.hidden ? ', главная на сайте' : '')), !g.cover && el('small.miss', {}, 'Нет картинки. Нажми «Изменить» и сними обложку')),
     el('div.row', {},
       el('button.btn', { type: 'button', onclick: async () => { await copy(gh.live + g.slug + '/'); toast('Ссылка скопирована'); } }, 'Ссылка'),
       el('button.btn', { type: 'button', onclick: () => editor(g) }, 'Изменить'),
@@ -263,14 +278,14 @@ function settings() {
 
 function editor(g, pack) {
   const isNew = !g;
-  g = structuredClone(g || { slug: '', title: pack.title, desc: { [/[а-яё]/i.test(pack.desc) ? 'ru' : 'en']: pack.desc }, color: '#57405f', orient: 'landscape', v: 0 });
+  g = structuredClone(g || { slug: '', title: pack.title, desc: { [/[а-яё]/i.test(pack.desc) ? 'ru' : 'en']: pack.desc }, color: '#57405f', orient: 'portrait', v: 0 });
   let art = null, touched = false;
 
   const title = el('input', { id: 'gtitle', value: g.title, maxLength: 60 });
   const slug = el('input', { id: 'gslug', value: g.slug || slugify(g.title), disabled: !isNew, maxLength: 50, spellcheck: false });
   const tag = texts('gtag', g.tag), desc = texts('gdesc', g.desc, 3), how = texts('ghow', g.how, 2);
   const color = el('input', { type: 'color', id: 'gcolor', value: g.color }), hidden = el('input', { type: 'checkbox', id: 'ghidden', checked: !!g.hidden });
-  const orient = el('select', { id: 'gorient' }, el('option', { value: 'landscape' }, 'Горизонтальная или любая'), el('option', { value: 'portrait' }, 'Вертикальная, как телефон'));
+  const orient = el('select', { id: 'gorient' }, el('option', { value: 'portrait' }, 'Вертикальная, как телефон'), el('option', { value: 'landscape' }, 'Горизонтальная'));
   orient.value = g.orient;
   title.oninput = () => { if (isNew && !touched) slug.value = slugify(title.value); };
   slug.oninput = () => { touched = true; };
@@ -296,12 +311,13 @@ function editor(g, pack) {
     snap.hidden = true; again.hidden = false;
   };
   again.onclick = live;
-  job(snap, cnote, async say => {
+  const film = async say => {
     const a = await preview.shot();
     say('Записываю живое превью, играй дальше…');
     Object.assign(a, await preview.record(5, p => { snap.style.setProperty('--p', p); }));
     say(''); snap.style.removeProperty('--p'); setArt(a);
-  });
+  };
+  job(snap, cnote, film);
   img.onchange = async () => { try { cnote.textContent = ''; if (img.files[0]) setArt(await fromImage(img.files[0])); } catch (e) { cnote.className = 'note bad'; cnote.textContent = e.message; } img.value = ''; };
   zoom.oninput = () => { preview.zoom = +zoom.value; }; pos.oninput = () => { preview.y = +pos.value; };
 
@@ -329,6 +345,8 @@ function editor(g, pack) {
     if (!s || RESERVED.has(s)) throw new Error('Придумай другой адрес: латинские буквы, цифры и дефис.');
     if (isNew && data.games.some(x => x.slug === s)) throw new Error(`Адрес ${s} уже занят. Чтобы обновить ту игру, открой её через «Изменить».`);
     if (snap.disabled) throw new Error('Подожди пару секунд, превью ещё записывается.');
+    // Забыли снять обложку: снимаем сами, чтобы на сайте не было пустой плитки
+    if (!art && !g.cover && running) try { await film(() => say('Обложки нет, снимаю её сам…')); } catch (e) { console.warn(e); }
     Object.assign(g, { slug: s, title: title.value.trim(), tag: tag.read(), desc: desc.read(), how: how.read(), color: color.value, orient: orient.value, hidden: hidden.checked });
     const files = [], drop = [], id = Date.now().toString(36);
     if (pack) {

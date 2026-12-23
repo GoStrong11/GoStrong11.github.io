@@ -194,5 +194,10 @@ export async function fromImage(file) {
   const c = Object.assign(document.createElement('canvas'), { width: W, height: H }), s = Math.max(W / b.width, H / b.height);
   const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
   x.drawImage(b, (W - b.width * s) / 2, (H - b.height * s) / 2, b.width * s, b.height * s);
-  return { cover: await blob(c, 'image/jpeg', .92), phone: null, video: null, phoneVideo: null, color: mainColor(c), focus: .5 };
+  let tall = null; // вертикальная картинка годится и для первого экрана на телефоне
+  if (b.height > b.width) {
+    tall = canvas(1080, 2160); const k = Math.max(1080 / b.width, 2160 / b.height), z = tall.getContext('2d'); z.imageSmoothingQuality = 'high';
+    z.drawImage(b, (1080 - b.width * k) / 2, (2160 - b.height * k) / 2, b.width * k, b.height * k);
+  }
+  return { cover: await blob(c, 'image/jpeg', .92), phone: tall && await blob(tall, 'image/webp', .92), video: null, phoneVideo: null, color: mainColor(c), focus: .5 };
 }

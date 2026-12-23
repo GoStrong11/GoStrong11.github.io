@@ -5,33 +5,30 @@ export const ROOT = new URL('../', import.meta.url);
 
 const T = {
   en: {
-    studio: 'Game studio', nth: (i, n) => `game ${i} of ${n}`, play: 'Play', free: 'Play free', all: 'All games', games: 'Games',
-    size: 'the whole game', plats: 'phone and desktop', inst: 'installs', tap: 'Click the screen, the game runs right here', stop: 'Close the game',
-    empty: 'Games are coming soon', search: 'Find a game', none: 'No such game', share: 'Share', copied: 'Link copied', full: 'Full screen',
+    play: 'Play', all: 'All games', games: 'Games', light: s => `Nothing to install. The whole game is ${s}`, idea: 'Got an idea for a game?',
+    empty: 'Games are coming soon', share: 'Share', copied: 'Link copied', full: 'Full screen',
     exit: 'Exit', restart: 'Restart', feedback: 'Send feedback', write: 'Write to us', how: 'Controls', more: 'More games',
     updated: 'updated', version: 'Version', gone: 'This game was not found', fail: 'Could not load the games. Refresh the page', kb: 'KB', mb: 'MB',
-    leave: 'Back to the site', resume: 'Keep playing', about: 'About the game', window: 'Exit full screen', big: 'Open game page', loading: 'Loading',
-    onPhone: 'Play on phone', scan: 'Point your phone camera at the code', copyLink: 'Copy link', close: 'Close', menu: 'Game menu', down: 'To the games',
+    leave: 'Back to the site', resume: 'Keep playing', about: 'About the game', window: 'Exit full screen', loading: 'Loading',
+    onPhone: 'Play on phone', scan: 'Point your phone camera at the code', copyLink: 'Copy link', close: 'Close', menu: 'Game menu',
     msg: (g, v, d) => `Feedback on ${g} (version ${v})\n${d}\n\n`,
   },
   uk: {
-    studio: 'Ігрова студія', nth: (i, n) => `гра ${i} з ${n}`, play: 'Грати', free: 'Грати безкоштовно', all: 'Усі ігри', games: 'Ігри',
-    size: 'важить уся гра', plats: 'телефон і комп’ютер', inst: 'встановлень', tap: 'Натисни на екран, гра запуститься просто тут', stop: 'Закрити гру',
-    empty: 'Ігри скоро з’являться', search: 'Знайти гру', none: 'Такої гри немає', share: 'Поділитися', copied: 'Посилання скопійовано', full: 'На весь екран',
+    play: 'Грати', all: 'Усі ігри', games: 'Ігри', light: s => `Нічого не треба встановлювати. Уся гра важить ${s}`, idea: 'Маєш ідею для гри?',
+    empty: 'Ігри скоро з’являться', share: 'Поділитися', copied: 'Посилання скопійовано', full: 'На весь екран',
     exit: 'Вийти', restart: 'Спочатку', feedback: 'Написати відгук', write: 'Написати нам', how: 'Керування', more: 'Ще ігри',
     updated: 'оновлено', version: 'Версія', gone: 'Цю гру не знайдено', fail: 'Не вдалося завантажити ігри. Онови сторінку', kb: 'КБ', mb: 'МБ',
-    leave: 'Повернутися на сайт', resume: 'Грати далі', about: 'Про гру', window: 'Вийти з повного екрана', big: 'Відкрити сторінку гри', loading: 'Завантаження',
-    onPhone: 'Грати на телефоні', scan: 'Наведи камеру телефона на код', copyLink: 'Скопіювати посилання', close: 'Закрити', menu: 'Меню гри', down: 'До ігор',
+    leave: 'Повернутися на сайт', resume: 'Грати далі', about: 'Про гру', window: 'Вийти з повного екрана', loading: 'Завантаження',
+    onPhone: 'Грати на телефоні', scan: 'Наведи камеру телефона на код', copyLink: 'Скопіювати посилання', close: 'Закрити', menu: 'Меню гри',
     msg: (g, v, d) => `Відгук про гру ${g} (версія ${v})\n${d}\n\n`,
   },
   ru: {
-    studio: 'Игровая студия', nth: (i, n) => `игра ${i} из ${n}`, play: 'Играть', free: 'Играть бесплатно', all: 'Все игры', games: 'Игры',
-    size: 'весит вся игра', plats: 'телефон и компьютер', inst: 'установок', tap: 'Нажми на экран, игра запустится прямо здесь', stop: 'Закрыть игру',
-    empty: 'Игры скоро появятся', search: 'Найти игру', none: 'Такой игры нет', share: 'Поделиться', copied: 'Ссылка скопирована', full: 'На весь экран',
+    play: 'Играть', all: 'Все игры', games: 'Игры', light: s => `Ничего не надо устанавливать. Вся игра весит ${s}`, idea: 'Есть идея для игры?',
+    empty: 'Игры скоро появятся', share: 'Поделиться', copied: 'Ссылка скопирована', full: 'На весь экран',
     exit: 'Выйти', restart: 'Заново', feedback: 'Написать отзыв', write: 'Написать нам', how: 'Управление', more: 'Ещё игры',
     updated: 'обновлена', version: 'Версия', gone: 'Эта игра не нашлась', fail: 'Не получилось загрузить игры. Обнови страницу', kb: 'КБ', mb: 'МБ',
-    leave: 'Вернуться на сайт', resume: 'Играть дальше', about: 'Об игре', window: 'Выйти из полного экрана', big: 'Открыть страницу игры', loading: 'Загрузка',
-    onPhone: 'Играть на телефоне', scan: 'Наведи камеру телефона на код', copyLink: 'Скопировать ссылку', close: 'Закрыть', menu: 'Меню игры', down: 'К играм',
+    leave: 'Вернуться на сайт', resume: 'Играть дальше', about: 'Об игре', window: 'Выйти из полного экрана', loading: 'Загрузка',
+    onPhone: 'Играть на телефоне', scan: 'Наведи камеру телефона на код', copyLink: 'Скопировать ссылку', close: 'Закрыть', menu: 'Меню игры',
     msg: (g, v, d) => `Отзыв об игре ${g} (версия ${v})\n${d}\n\n`,
   },
 };
@@ -105,7 +102,7 @@ const icons = {
   share: 'M12 15V3m0 0L7.500 7.500M12 3l4.500 4.500M5 12v7a1.500 1.500 0 0 0 1.500 1.500h11A1.500 1.500 0 0 0 19 19v-7',
   full: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', small: 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5', back: 'M14.500 5 8 12l6.500 7', again: 'M19.500 12a7.500 7.500 0 1 1-2.300-5.400M19.500 3v4.500H15',
   chat: 'M4 5h16v11H10l-4.500 4V16H4z', info: 'M12 11v6M12 7.200v.1M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', phone: 'M8 3h8a1.500 1.500 0 0 1 1.500 1.500v15A1.500 1.500 0 0 1 16 21H8a1.500 1.500 0 0 1-1.500-1.500v-15A1.500 1.500 0 0 1 8 3zM11 18h2',
-  down: 'M5 9l7 7 7-7', cross: 'M6 6l12 12M18 6 6 18',
+  cross: 'M6 6l12 12M18 6 6 18',
 };
 export function icon(name) { const s = el('i.ico'); s.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[name]}"/></svg>`; return s; }
 
@@ -116,6 +113,13 @@ export function phoneDialog(g) {
       el('button.btn', { type: 'button', onclick: async () => { await copy(link); box.close(); toast(t.copied); } }, t.copyLink)));
   code.innerHTML = qrSvg(link);
   document.body.append(box); box.showModal();
+}
+
+/** Поделиться ссылкой на игру: на телефоне открывается обычное окно «Поделиться», на компьютере ссылка копируется. */
+export async function share(g) {
+  const link = url(g.slug + '/');
+  if (touch && navigator.share) { try { await navigator.share({ title: g.title, url: link }); } catch { /* закрыли окно */ } return; }
+  await copy(link); toast(t.copied);
 }
 
 /** Плавный переход между страницами: плитка или экран устройства вырастает в игру и обратно. find(адрес) возвращает элемент, который превращается. */
@@ -147,20 +151,18 @@ export function clip(img, video, eager) {
   return box;
 }
 
-/** Афиша игры для сетки. */
+/** Афиша игры для сетки. Если картинки ещё нет, вместо неё крупно стоит название на цвете игры. */
 export function tile(g) {
-  const pic = clip(g.phone || g.cover, g.phone ? g.phoneVideo : g.video);
-  const a = el('a.tile', { href: url(g.slug + '/'), 'data-slug': g.slug, style: { '--c': g.color, '--fy': g.phone ? Math.min(100, (g.focus ?? .4) * 125) + '%' : '50%' } }, pic,
-    el('span.cap', {}, el('b', {}, g.title), text(g, 'tag') && el('span', {}, text(g, 'tag'))), el('i.go', { 'aria-hidden': 'true' }));
-  if (!touch) {
-    a.addEventListener('pointerenter', pic.play); a.addEventListener('pointerleave', () => { pic.stop(); a.style.removeProperty('--rx'); a.style.removeProperty('--ry'); });
-    a.addEventListener('focus', pic.play); a.addEventListener('blur', pic.stop);
-    if (!calm) a.addEventListener('pointermove', e => {
-      const r = a.getBoundingClientRect(), x = (e.clientX - r.x) / r.width, y = (e.clientY - r.y) / r.height;
-      a.style.setProperty('--ry', (x - .5) * 11 + 'deg'); a.style.setProperty('--rx', (.5 - y) * 9 + 'deg');
-      a.style.setProperty('--mx', x * 100 + '%'); a.style.setProperty('--my', y * 100 + '%');
-    });
-  } else new IntersectionObserver(e => e[0].isIntersecting ? pic.play() : pic.stop(), { threshold: .75 }).observe(a);
+  const art = g.phone || g.cover, pic = clip(art, g.phone ? g.phoneVideo : g.video), tag = text(g, 'tag');
+  const a = el('a.tile' + (art ? '' : '.bare'), { href: url(g.slug + '/'), 'data-slug': g.slug, style: { '--c': g.color } }, pic, el('span.cap', {}, el('b', {}, g.title), tag && el('span', {}, tag)));
+  if (touch) return a; // на телефоне в сетке только картинки: видео съели бы трафик
+  a.addEventListener('pointerenter', pic.play); a.addEventListener('focus', pic.play); a.addEventListener('blur', pic.stop);
+  a.addEventListener('pointerleave', () => { pic.stop(); a.style.removeProperty('--rx'); a.style.removeProperty('--ry'); });
+  if (!calm) a.addEventListener('pointermove', e => {
+    const r = a.getBoundingClientRect(), x = (e.clientX - r.x) / r.width, y = (e.clientY - r.y) / r.height;
+    a.style.setProperty('--ry', (x - .5) * 10 + 'deg'); a.style.setProperty('--rx', (.5 - y) * 8 + 'deg');
+    a.style.setProperty('--mx', x * 100 + '%'); a.style.setProperty('--my', y * 100 + '%');
+  });
   return a;
 }
 

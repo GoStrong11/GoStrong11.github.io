@@ -67,3 +67,10 @@ summary { font-weight: 600; cursor: pointer; }
 .sample b { position: absolute; left: 0; right: 0; bottom: 0; padding: 50px 20px 16px; font-weight: 900; font-size: 25px; line-height: 1; letter-spacing: -.035em; background: linear-gradient(#0000, color-mix(in srgb, var(--c), #07060b 82%)); }
 .sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 400px; }
 @media (max-width: 860px) { .editor { grid-template-columns: minmax(0, 1fr); } .editor section { position: static; } }
+.miss { color: #ff8095 !important; font-weight: 600; }
+.choose { margin: auto; width: min(94vw, 900px); padding: 28px; border: 0; border-radius: 28px; background: #1b1a24; color: #fff; }
+.choose::backdrop { background: #000b; }
+.choose h2 { margin: 0 0 18px; font-size: 26px; }
+.choose > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.choose .btn { display: grid; gap: 12px; height: auto; padding: 12px 12px 16px; border-radius: 22px; }
+.choose img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 14px; display: block; }

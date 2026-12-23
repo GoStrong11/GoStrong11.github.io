@@ -1,9 +1,9 @@
 // Страница одной игры. Какая игра — написано в <body data-game="...">.
-import { el, loadData, logo, t, lang, langButtons, tile, clip, url, text, feedbackLink, toast, copy, gameFrame, touch, icon, phoneDialog, morph } from './core.js';
+import { el, loadData, logo, t, lang, langButtons, tile, clip, url, text, feedbackLink, gameFrame, touch, icon, phoneDialog, morph, share as send } from './core.js';
 import { background } from './bg.js';
 
 document.documentElement.lang = lang;
-const app = document.querySelector('#app'), body = document.body, bg = background(.5);
+const app = document.querySelector('#app'), body = document.body;
 if (!touch) body.classList.remove('playing');
 
 /** Пауза для любой игры: пока открыто меню, придерживаем её кадры, часы и звук. */
@@ -31,9 +31,11 @@ try {
   document.title = g.title + ' | ' + site.name;
   body.style.setProperty('--c', g.color);
   body.dataset.orient = g.orient || 'landscape';
-  bg.tint(g.color);
+  // за страницей светится картинка самой игры, а если её нет, то обычный фон сайта
+  const glow = g.video && g.cover || g.phone || g.cover, bg = glow ? { pause() { } } : background(.5);
+  if (glow) body.prepend(el('img.glow', { src: url(glow), alt: '' })); else bg.tint(g.color);
 
-  const tall = g.orient === 'portrait', art = tall ? g.phone || g.cover : g.cover;
+  const tall = g.orient === 'portrait' || (g.phone && matchMedia('(max-aspect-ratio: 1/1)').matches), art = tall ? g.phone || g.cover : g.cover;
   const stage = document.querySelector('.stage') || el('div.stage');
   if (!stage.querySelector('.poster') && art) stage.append(el('img.poster', { src: url(art), alt: '' }));
   const pic = clip(null, tall ? g.phoneVideo || g.video : g.video, true);
@@ -47,11 +49,7 @@ try {
     const from = document.referrer.split(/[?#]/)[0];
     if (!pushed && from === home && history.length > 1) history.back(); else location.href = home;
   };
-  const share = async () => {
-    const link = url(g.slug + '/');
-    if (touch && navigator.share) { try { await navigator.share({ title: g.title, url: link }); } catch { /* закрыли окно */ } return; }
-    await copy(link); toast(t.copied);
-  };
+  const share = () => send(g);
   const full = () => { if (!frame) play(); stage.requestFullscreen?.().then(() => frame?.focus()).catch(() => { }); };
   const again = () => { clear(); play(true); };
   const act = (name, label, fn, cls = '') => el('button.btn' + cls, { type: 'button', onclick: fn }, icon(name), label);
@@ -125,7 +123,7 @@ try {
   const tag = text(g, 'tag'), desc = text(g, 'desc'), how = text(g, 'how');
   const day = new Date(g.updated).toLocaleDateString({ en: 'en-GB', uk: 'uk-UA', ru: 'ru-RU' }[lang], { day: 'numeric', month: 'long', year: 'numeric' });
   const info = el('section.info', {},
-    el('h1', {}, g.title, tag && el('span', {}, tag)),
+    el('h1', {}, g.title.toUpperCase()), tag && el('p.tag', {}, tag),
     desc && el('p.desc', {}, desc),
     el('div.acts', {}, !touch && act('full', t.full, full), !touch && act('again', t.restart, again), !touch && act('phone', t.onPhone, () => phoneDialog(g)), act('share', t.share, share),
       fb && el('a.btn', { href: fb, target: '_blank', rel: 'noopener' }, icon('chat'), t.feedback)),
@@ -138,7 +136,7 @@ try {
   main.append(info);
   if (!bar.isConnected) app.prepend(bar);
   if (!main.isConnected) app.append(main);
-  if (rest.length) app.append(el('section.rest', {}, el('h2', {}, t.more), el('div.grid', { style: { '--cols': Math.max(3, rest.length) } }, rest.map(tile))));
+  if (rest.length) app.append(el('section.rest', {}, el('h2', {}, t.more), el('div.grid', { style: { '--cols': 4 } }, rest.map(tile))));
   stage.append(cover);
   morph(href => { // уходим в другую игру: вырастает её плитка, а не этот экран
     const n = href !== location.href.split(/[?#]/)[0] && document.querySelector(`.rest .tile[href="${href}"]`);
@@ -147,8 +145,8 @@ try {
   });
   addEventListener('pageshow', e => { if (e.persisted) stage.style.viewTransitionName = ''; });
 
-  // С телефона ссылка на игру сразу открывает игру на весь экран
-  if (touch) play(true); else pic.play();
+  // С телефона ссылка на игру сразу открывает игру на весь экран. На компьютере сразу запускает кнопка «Играть» с главной
+  if (touch || location.hash === '#play') play(true); else pic.play();
 } catch (e) {
   console.error(e);
   body.classList.remove('playing');

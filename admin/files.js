@@ -51,14 +51,18 @@ export async function readFiles(source) {
     /(^|\/)index\.html?$/i.test(b.path) - /(^|\/)index\.html?$/i.test(a.path) || depth(a) - depth(b) || b.data.size - a.data.size);
   if (!html.length) throw new Error('Не нашёл HTML-файл игры. Нужен .html, .zip или папка с игрой.');
   const main = html[0], dir = main.path.slice(0, main.path.lastIndexOf('/') + 1);
-  const files = list.filter(f => f.path.startsWith(dir)).map(f => ({ path: f.path.slice(dir.length), data: f.data }));
+  const text = await main.data.text();
+  // Исходники и заметки рядом с готовой игрой (папка «что-то-src», файлы .md) игроку не нужны. Оставляем их, только если игра сама на них ссылается
+  const named = p => ['"', "'", '`', '/', '('].some(q => ['"', "'", '`', ')', '?'].some(z => text.includes(q + p.split('/').pop() + z)));
+  const spare = f => f !== main && /(^|\/)([^/]*[-_])?(src|source)\/|\.md$/i.test(f.path.slice(dir.length)) && !named(f.path);
+  const files = list.filter(f => f.path.startsWith(dir) && !spare(f)).map(f => ({ path: f.path.slice(dir.length), data: f.data }));
   let entry = main.path.slice(dir.length);
   if (files.length === 1) entry = files[0].path = 'index.html';
 
   const big = files.find(f => f.data.size > LIMIT);
   if (big) throw new Error(`Файл ${big.path} больше 95 МБ, GitHub такие не принимает.`);
 
-  const text = await main.data.text(), doc = new DOMParser().parseFromString(text, 'text/html');
+  const doc = new DOMParser().parseFromString(text, 'text/html');
   return {
     files, entry, html: text,
     size: files.reduce((s, f) => s + f.data.size, 0),
