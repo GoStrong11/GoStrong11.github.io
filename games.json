@@ -79,36 +79,6 @@
    "updated": "2026-12-23T08:03:21.235Z"
   },
   {
-   "slug": "mighty-keep",
-   "title": "Mighty Keep",
-   "desc": {},
-   "color": "#57405f",
-   "orient": "landscape",
-   "v": 1,
-   "tag": {},
-   "how": {},
-   "hidden": false,
-   "files": [
-    "mighty-keep-src/board.js",
-    "mighty-keep-src/fx.js",
-    "mighty-keep-src/game.html",
-    "mighty-keep-src/game.js",
-    "mighty-keep-src/gl.js",
-    "mighty-keep-src/heroes.js",
-    "mighty-keep-src/main.js",
-    "mighty-keep-src/menu.js",
-    "mighty-keep-src/OFL.txt",
-    "mighty-keep-src/rules.js",
-    "mighty-keep-src/sound.js",
-    "mighty-keep-src/type.js",
-    "mighty-keep-src/ЗАМЫСЕЛ.md",
-    "mighty-keep.html"
-   ],
-   "entry": "mighty-keep.html",
-   "size": 302458,
-   "updated": "2026-12-23T08:03:00.859Z"
-  },
-  {
    "slug": "chop-boss",
    "focus": 0.17,
    "title": "Chop Boss",
@@ -141,6 +111,36 @@
    "phone": "covers/chop-boss-mxzfi2cd-phone.webp",
    "video": null,
    "phoneVideo": "covers/chop-boss-mxzfi2cd-phone.mp4"
+  },
+  {
+   "slug": "mighty-keep",
+   "title": "Mighty Keep",
+   "desc": {},
+   "color": "#57405f",
+   "orient": "landscape",
+   "v": 1,
+   "tag": {},
+   "how": {},
+   "hidden": false,
+   "files": [
+    "mighty-keep-src/board.js",
+    "mighty-keep-src/fx.js",
+    "mighty-keep-src/game.html",
+    "mighty-keep-src/game.js",
+    "mighty-keep-src/gl.js",
+    "mighty-keep-src/heroes.js",
+    "mighty-keep-src/main.js",
+    "mighty-keep-src/menu.js",
+    "mighty-keep-src/OFL.txt",
+    "mighty-keep-src/rules.js",
+    "mighty-keep-src/sound.js",
+    "mighty-keep-src/type.js",
+    "mighty-keep-src/ЗАМЫСЕЛ.md",
+    "mighty-keep.html"
+   ],
+   "entry": "mighty-keep.html",
+   "size": 302458,
+   "updated": "2026-12-23T08:03:00.859Z"
   },
   {
    "slug": "ghost-plate",
@@ -243,6 +243,6 @@
    "phoneVideo": "covers/cosmic-merge-mxzfmyds-phone.mp4"
   }
  ],
- "stamp": 1798016838454,
+ "stamp": 1798016844196,
  "code": "mxzghjs8"
 }
