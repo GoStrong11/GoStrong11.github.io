@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2b2a6b">
+<!-- Letter outlines from Montserrat Alternates, (c) 2011 The Montserrat Project Authors, SIL OFL 1.1 -->
+<title>Mighty Keep</title>
+<style>
+html,body{margin:0;height:100%;background:#1c1a4a;overflow:hidden;overscroll-behavior:none}
+body{background:radial-gradient(circle at 50% 45%,#4b57c988,#15103aee 68%),repeating-linear-gradient(45deg,#35318a 0 34px,#2b2874 34px 68px)}
+body{display:flex;align-items:center;justify-content:center}
+#w{position:relative;overflow:hidden;box-shadow:0 0 0 4px #15103a,0 0 50px #0a0720}
+canvas{position:absolute;left:0;top:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#sa{position:fixed;top:0;width:0;height:env(safe-area-inset-top)}
+#load{position:absolute;inset:0;display:flex;flex-direction:column;gap:26px;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 42%,#4b57c9,#1c1a4a 72%);color:#fff;font:900 14px Arial,sans-serif;letter-spacing:1px;text-align:center;transition:opacity .35s}
+#load svg{width:112px;animation:b .7s ease-in-out infinite alternate;filter:drop-shadow(0 8px 0 #15103a)}
+#load p{margin:0;width:190px;height:18px;border-radius:12px;border:3px solid #15103a;background:#2b2560;overflow:hidden}
+#bar{display:block;height:100%;width:8%;border-radius:8px;background:linear-gradient(#ffe27a,#ff9a1f);transition:width .15s}
+@keyframes b{to{transform:translateY(-9px) scale(1.04,.97)}}
+</style>
+</head>
+<body>
+<!-- parts: gl.js board.js heroes.js fx.js type.js sound.js rules.js game.js menu.js main.js -->
+<div id="sa"></div><div id="w"><canvas id="g"></canvas><div id="load"><svg viewBox="0 0 100 90"><g stroke="#15103a" stroke-width="5" stroke-linejoin="round"><path d="M8 84V26h14v10h10V26h12v10h12V26h12v10h10V26h14v58z" fill="#cfcbe0"/><path d="M36 84V66a14 14 0 0 1 28 0v18z" fill="#ff9a1f"/><path d="M50 26V5l22 8-22 8" fill="#ff4b3e"/></g></svg><p><i id="bar"></i></p><span id="msg"></span></div></div>
+<script>
+/*GAME*/
+</script>
+</body>
+</html>
