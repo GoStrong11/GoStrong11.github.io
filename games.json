@@ -78,41 +78,6 @@
    "phoneVideo": "covers/chop-boss-mxzfi2cd-phone.mp4"
   },
   {
-   "slug": "slice-goat",
-   "title": "SLICE GOAT",
-   "desc": {},
-   "color": "#57405f",
-   "orient": "landscape",
-   "v": 1,
-   "tag": {},
-   "how": {},
-   "hidden": false,
-   "files": [
-    "slice-goat-src/base.js",
-    "slice-goat-src/boss.js",
-    "slice-goat-src/camp.js",
-    "slice-goat-src/cast.js",
-    "slice-goat-src/forge.js",
-    "slice-goat-src/fruit.js",
-    "slice-goat-src/fx.js",
-    "slice-goat-src/game.html",
-    "slice-goat-src/game.js",
-    "slice-goat-src/goat.js",
-    "slice-goat-src/play.js",
-    "slice-goat-src/scene.js",
-    "slice-goat-src/sheet.html",
-    "slice-goat-src/sheet.js",
-    "slice-goat-src/sound.js",
-    "slice-goat-src/stage.js",
-    "slice-goat-src/type.js",
-    "slice-goat-src/ЗАМЫСЕЛ.md",
-    "slice-goat.html"
-   ],
-   "entry": "slice-goat.html",
-   "size": 344822,
-   "updated": "2026-12-23T08:03:21.235Z"
-  },
-  {
    "slug": "runaway-tub",
    "title": "Runaway Tub",
    "desc": {},
@@ -146,6 +111,41 @@
    "phone": null,
    "video": "covers/runaway-tub-mxzuk3kq.mp4",
    "phoneVideo": null
+  },
+  {
+   "slug": "slice-goat",
+   "title": "SLICE GOAT",
+   "desc": {},
+   "color": "#57405f",
+   "orient": "landscape",
+   "v": 1,
+   "tag": {},
+   "how": {},
+   "hidden": false,
+   "files": [
+    "slice-goat-src/base.js",
+    "slice-goat-src/boss.js",
+    "slice-goat-src/camp.js",
+    "slice-goat-src/cast.js",
+    "slice-goat-src/forge.js",
+    "slice-goat-src/fruit.js",
+    "slice-goat-src/fx.js",
+    "slice-goat-src/game.html",
+    "slice-goat-src/game.js",
+    "slice-goat-src/goat.js",
+    "slice-goat-src/play.js",
+    "slice-goat-src/scene.js",
+    "slice-goat-src/sheet.html",
+    "slice-goat-src/sheet.js",
+    "slice-goat-src/sound.js",
+    "slice-goat-src/stage.js",
+    "slice-goat-src/type.js",
+    "slice-goat-src/ЗАМЫСЕЛ.md",
+    "slice-goat.html"
+   ],
+   "entry": "slice-goat.html",
+   "size": 344822,
+   "updated": "2026-12-23T08:03:21.235Z"
   },
   {
    "slug": "mighty-keep",
@@ -243,6 +243,6 @@
    "phoneVideo": "covers/cosmic-merge-mxzfmyds-phone.mp4"
   }
  ],
- "stamp": 1798016862597,
+ "stamp": 1798016869418,
  "code": "mxzghjs8"
 }
