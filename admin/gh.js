@@ -86,37 +86,52 @@ export class GitHub {
     for (let i = 0; i < 4; i++) { await new Promise(r => setTimeout(r, 2500)); if (await on()) return true; }
     return false;
   }
-  async read(path) {
-    try { return unb64((await this.call('GET', `${this.at}/contents/${path}?ref=${this.branch}`)).content); } catch (e) {
+
+  async read(path, ref = this.branch) {
+    try { return unb64((await this.call('GET', `${this.at}/contents/${path}?ref=${ref}`)).content); } catch (e) {
       if (e.status === 404 || e.status === 409) return null;
       throw e;
     }
   }
 
-  /** puts: [{path, data}], drop: [пути или папки со слешем на конце]. */
-  async commit(message, puts, drop = [], onStep = () => { }) {
-    const items = [];
-    let done = 0;
-    const queue = [...puts];
+  /** Последняя запись сайта и дерево её файлов. */
+  async tip() {
+    const head = (await this.call('GET', `${this.at}/git/ref/heads/${this.branch}`)).object.sha;
+    return { head, base: (await this.call('GET', `${this.at}/git/commits/${head}`)).tree.sha };
+  }
+
+  async files(base) { return (await this.call('GET', `${this.at}/git/trees/${base}?recursive=1`)).tree.filter(f => f.type === 'blob'); }
+
+  async upload(puts, onStep = () => { }) {
+    const items = [], queue = [...puts];
     await Promise.all(Array.from({ length: 4 }, async () => {
       for (let p; (p = queue.shift());) {
         const { sha } = await this.call('POST', this.at + '/git/blobs', { content: await b64(p.data), encoding: 'base64' });
         items.push({ path: p.path, mode: '100644', type: 'blob', sha });
-        onStep(++done / puts.length);
+        onStep(items.length / puts.length);
       }
     }));
+    return items;
+  }
+
+  /**
+   * puts: [{path, data}], тяжёлые файлы, загружаются заранее.
+   * make(read): вызывается перед самой записью, read читает последнюю версию сайта. Возвращает { puts, drop }, где drop — пути или папки со слешем на конце.
+   * Если за это время сайт изменили из другой вкладки, make вызывается заново, и чужие изменения не теряются.
+   */
+  async commit(message, puts, make = () => ({}), onStep = () => { }) {
+    const heavy = await this.upload(puts, onStep);
     for (let attempt = 0; ; attempt++) {
-      const head = (await this.call('GET', `${this.at}/git/ref/heads/${this.branch}`)).object.sha;
-      const base = (await this.call('GET', `${this.at}/git/commits/${head}`)).tree.sha;
-      const tree = [...items];
+      const { head, base } = await this.tip();
+      const { puts: light = [], drop = [] } = await make(p => this.read(p, head)) || {};
+      const items = [...heavy, ...await this.upload(light)], tree = [...items];
       if (drop.length) {
         const kept = new Set(items.map(i => i.path));
-        const all = (await this.call('GET', `${this.at}/git/trees/${base}?recursive=1`)).tree;
-        for (const f of all) if (f.type === 'blob' && !kept.has(f.path) && drop.some(d => d.endsWith('/') ? f.path.startsWith(d) : f.path === d)) tree.push({ path: f.path, mode: '100644', type: 'blob', sha: null });
+        for (const f of await this.files(base)) if ( !kept.has(f.path) && drop.some(d => d.endsWith('/') ? f.path.startsWith(d) : f.path === d)) tree.push({ path: f.path, mode: '100644', type: 'blob', sha: null });
       }
       const next = await this.call('POST', this.at + '/git/trees', { base_tree: base, tree });
       const c = await this.call('POST', this.at + '/git/commits', { message, tree: next.sha, parents: [head] });
-      try { await this.call('PATCH', `${this.at}/git/refs/heads/${this.branch}`, { sha: c.sha }); return; } catch (e) { if (attempt > 1 || e.status !== 422) throw e; }
+      try { await this.call('PATCH', `${this.at}/git/refs/heads/${this.branch}`, { sha: c.sha }); return; } catch (e) { if (attempt > 3 || e.status !== 422) throw e; }
     }
   }
 
@@ -125,7 +140,7 @@ export class GitHub {
     for (const end = Date.now() + ms; Date.now() < end; await new Promise(r => setTimeout(r, 4000))) {
       try {
         const r = await fetch(`${this.live}games.json?t=${Date.now()}`, { cache: 'no-store' });
-        if (r.ok && (await r.json()).stamp === stamp) return true;
+        if (r.ok && (await r.json()).stamp >= stamp) return true;
       } catch { /* сайт ещё не поднялся */ }
     }
     return false;

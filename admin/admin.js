@@ -23,6 +23,7 @@ const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 
 const app = document.querySelector('#app');
 let gh, data, preview;
+let code = LOCAL ? null : new URL(import.meta.url).searchParams.get('v'); // версия сайта, с которой работает эта вкладка
 
 const show = (...kids) => { preview?.stop(); preview = null; clearInterval(show.timer); app.replaceChildren(...kids.filter(Boolean)); scrollTo(0, 0); };
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -103,14 +104,23 @@ function homePage(html) {
 
 /* ---------- публикация ---------- */
 
-async function publish(message, change, puts, drop, say) {
+/** Свежий список игр. Вкладку, открытую до обновления сайта, дальше не пускает: она записала бы страницы старого вида. */
+async function load(read) {
+  const now = JSON.parse(await read('games.json'));
+  if (now.code !== code) throw new Error('Сайт обновили, пока эта вкладка была открыта. Перезагрузи её (F5) и повтори. Если не помогло, подожди минуту.');
+  return now;
+}
+
+/** files — тяжёлые файлы. change меняет data прямо перед записью и возвращает { puts, drop }, если нужны ещё страницы или удаление. */
+async function publish(message, files, change, say) {
   say('Готовлю файлы…');
-  data = JSON.parse(await gh.read('games.json')); // свежий список, вдруг его меняли с другого устройства
-  change();
-  data.stamp = Date.now();
-  const home = await gh.read('index.html');
-  await gh.commit(message, [...puts(), { path: 'index.html', data: homePage(home) }, { path: 'games.json', data: JSON.stringify(data, null, 1) }], drop,
-    p => say(`Загружаю… ${Math.round(p * 100)}%`));
+  await load(p => gh.read(p));
+  await gh.commit(message, files, async read => {
+    data = await load(read);
+    const { puts = [], drop = [] } = change() || {};
+    data.stamp = Date.now();
+    return { puts: [...puts, { path: 'index.html', data: homePage(await read('index.html')) }, { path: 'games.json', data: JSON.stringify(data, null, 1) }], drop };
+  }, p => say(`Загружаю… ${Math.round(p * 100)}%`));
   return data.stamp;
 }
 
@@ -146,7 +156,7 @@ function login() {
     try { // браузер предложит запомнить ключ, как обычный пароль
       if (window.PasswordCredential) navigator.credentials.store(new PasswordCredential({ id: 'Админ сайта', password: gh.token })).then(() => navigator.credentials.preventSilentAccess()).catch(() => { });
     } catch { /* не поддерживается */ }
-    if (ready) { data = JSON.parse(await gh.read('games.json')); main(); } else first();
+    if (ready) { data = JSON.parse(await gh.read('games.json')); code ??= data.code; main(); } else first();
   });
   show(head(), el('section.card.login', {}, el('h1', {}, 'Вход в админку'), form,
     el('details', { open: !key.value }, el('summary', {}, 'Где взять ключ'),
@@ -174,9 +184,10 @@ function first() {
       puts.push({ path: g.slug + '/index.html', data: gamePage(g) });
     }
     puts.push({ path: 'games.json', data: JSON.stringify(data, null, 1) });
-    await gh.commit('Первая публикация сайта', puts, [], p => say(`Загружаю… ${Math.round(p * 100)}%`));
+    await gh.commit('Первая публикация сайта', puts, undefined, p => say(`Загружаю… ${Math.round(p * 100)}%`));
     say('Включаю сайт…');
     const on = await gh.enablePages(), stamp = data.stamp;
+    code = data.code;
     done('Сайт опубликован', gh.live, stamp);
     if (!on) app.querySelector('.done').append(el('p', {}, 'Если через пару минут сайт не откроется, зайди в ',
       el('a', { href: `https://github.com/${gh.owner}/${gh.repo}/settings/pages`, target: '_blank', rel: 'noopener' }, 'настройки Pages'), `, выбери ветку ${gh.branch} и нажми Save.`));
@@ -203,17 +214,21 @@ const choose = (g, m) => new Promise(ok => {
 });
 
 /** Обновление сайта из папки на компьютере: код и обложки, если здесь они сняты позже. Пустые описания берёт отсюда же. Сами игры и настройки не трогает. */
-async function pushDesign(say) {
+async function pushDesign(say, picked = new Map()) {
   say('Готовлю файлы…');
-  data = JSON.parse(await gh.read('games.json')); data.stamp = Date.now(); data.code = data.stamp.toString(36);
+  data = JSON.parse(await gh.read('games.json'));
+  const seen = data.stamp, have = new Set((await gh.files((await gh.tip()).base)).map(f => f.path));
+  data.stamp = Date.now(); data.code = data.stamp.toString(36);
   const mine = JSON.parse(await (await local('games.json')).text()).games, art = [], drop = [];
   for (const g of data.games) {
-    const m = mine.find(x => x.slug === g.slug);
+    for (const k of ART) if (g[k] && !have.has(g[k])) g[k] = null; // в списке есть, а самого файла на сайте уже нет
+    const m = mine.find(x => x.slug === g.slug), key = g.slug + g.cover;
     if (!m) continue;
     for (const k of ['tag', 'desc', 'how']) if (!main_(g[k]) && main_(m[k])) g[k] = m[k];
     const at = shotAt(m), other = at && at < shotAt(g) && g.asked !== at; // на сайте обложка новее: спрашиваем один раз и запоминаем ответ
     if (other) g.asked = at;
-    if (at <= shotAt(g) && !(other && await choose(g, m))) { // оставляем ту, что на сайте, и только добавляем вертикальную для телефона, если такой нет
+    if (other && !picked.has(key)) picked.set(key, await choose(g, m));
+    if (at <= shotAt(g) && !(other && picked.get(key))) { // оставляем ту, что на сайте, и только добавляем вертикальную для телефона, если такой нет
       if (!g.phone && m.phone) for (const k of ['phone', 'phoneVideo']) { g[k] = m[k] || null; g.focus = m.focus; if (g[k]) art.push({ path: g[k], data: await local(g[k]) }); }
       continue;
     }
@@ -224,8 +239,19 @@ async function pushDesign(say) {
     }
     Object.assign(g, { focus: m.focus, color: m.color, orient: m.orient });
   }
-  await gh.commit('Обновление сайта', [...await codeFiles(), ...art, ...data.games.map(g => ({ path: g.slug + '/index.html', data: gamePage(g) })),
-    { path: 'games.json', data: JSON.stringify(data, null, 1) }], drop, p => say(`Загружаю… ${Math.round(p * 100)}%`));
+  let moved = false;
+  try {
+    await gh.commit('Обновление сайта', [...await codeFiles(), ...art, ...data.games.map(g => ({ path: g.slug + '/index.html', data: gamePage(g) })),
+      { path: 'games.json', data: JSON.stringify(data, null, 1) }], async read => {
+      moved = JSON.parse(await read('games.json')).stamp !== seen;
+      if (moved) throw new Error('Сайт меняют прямо сейчас из другой вкладки. Попробуй ещё раз.');
+      return { drop };
+    }, p => say(`Загружаю… ${Math.round(p * 100)}%`));
+  } catch (e) {
+    if (moved && (picked.tries = (picked.tries || 0) + 1) < 4) return pushDesign(say, picked); // собираем заново уже с чужими изменениями
+    throw e;
+  }
+  code = data.code;
   done('Сайт обновлён', gh.live, data.stamp);
 }
 
@@ -254,7 +280,7 @@ function main() {
       el('button.btn', { type: 'button', onclick: async () => { await copy(gh.live + g.slug + '/'); toast('Ссылка скопирована'); } }, 'Ссылка'),
       el('button.btn', { type: 'button', onclick: () => editor(g) }, 'Изменить'),
       i > 0 && act('Выше', 'Поднять на одно место', async say => {
-        await publish(`Порядок игр: ${g.title}`, () => { const k = data.games.findIndex(x => x.slug === g.slug); if (k > 0) data.games.splice(k - 1, 0, ...data.games.splice(k, 1)); }, () => [], [], say);
+        await publish(`Порядок игр: ${g.title}`, [], () => { const k = data.games.findIndex(x => x.slug === g.slug); if (k > 0) data.games.splice(k - 1, 0, ...data.games.splice(k, 1)); }, say);
         main(); toast('Порядок сохранён');
       }))));
   const design = LOCAL && act('Обновить сайт с этого компьютера', 'Заливает из папки дизайн, страницы и новые обложки. Игры и настройки не трогает', pushDesign);
@@ -269,7 +295,7 @@ function settings() {
   job(btn, note, async say => {
     if (!name.value.trim()) throw new Error('Напиши название сайта.');
     const site = { name: name.value.trim(), contact: contact.value.trim(), about: about.read() };
-    const stamp = await publish('Настройки сайта', () => { data.site = site; }, () => data.games.map(g => ({ path: g.slug + '/index.html', data: gamePage(g) })), [], say);
+    const stamp = await publish('Настройки сайта', [], () => { data.site = site; return { puts: data.games.map(g => ({ path: g.slug + '/index.html', data: gamePage(g) })) }; }, say);
     done('Настройки сохранены', gh.live, stamp);
   });
   show(head(), el('section.card', {}, el('h1', {}, 'Настройки сайта'), field('Название', name, 'Буква I в логотипе станет джойстиком'),
@@ -347,32 +373,39 @@ function editor(g, pack) {
     if (snap.disabled) throw new Error('Подожди пару секунд, превью ещё записывается.');
     // Забыли снять обложку: снимаем сами, чтобы на сайте не было пустой плитки
     if (!art && !g.cover && running) try { await film(() => say('Обложки нет, снимаю её сам…')); } catch (e) { console.warn(e); }
-    Object.assign(g, { slug: s, title: title.value.trim(), tag: tag.read(), desc: desc.read(), how: how.read(), color: color.value, orient: orient.value, hidden: hidden.checked });
-    const files = [], drop = [], id = Date.now().toString(36);
+    // Только то, что поменяли здесь: остальное возьмётся с сайта в момент записи
+    const set = { slug: s, title: title.value.trim(), tag: tag.read(), desc: desc.read(), how: how.read(), color: color.value, orient: orient.value, hidden: hidden.checked };
+    const files = [], id = Date.now().toString(36);
     if (pack) {
-      drop.push(`games/${s}/`);
       for (const f of pack.files) files.push({ path: `games/${s}/${f.path}`, data: f.data });
-      g.files = pack.files.map(f => f.path); g.entry = pack.entry; g.size = pack.size; g.v += 1; g.updated = new Date().toISOString();
+      Object.assign(set, { files: pack.files.map(f => f.path), entry: pack.entry, size: pack.size, updated: new Date().toISOString() });
     }
     if (art) {
-      g.focus = art.focus; // какая часть кадра важнее, для афиши
+      set.focus = art.focus; // какая часть кадра важнее, для афиши
       for (const k of ART) {
-        if (g[k]) drop.push(g[k]);
-        g[k] = art[k] ? `covers/${s}-${id}${k.startsWith('phone') ? '-phone' : ''}.${EXT[art[k].type.split(';')[0]] || 'bin'}` : null;
-        if (g[k]) files.push({ path: g[k], data: art[k] });
+        set[k] = art[k] ? `covers/${s}-${id}${k.startsWith('phone') ? '-phone' : ''}.${EXT[art[k].type.split(';')[0]] || 'bin'}` : null;
+        if (set[k]) files.push({ path: set[k], data: art[k] });
       }
     }
-    const stamp = await publish(`${isNew ? 'Новая игра' : 'Обновление'}: ${g.title}`, () => {
-      const i = data.games.findIndex(x => x.slug === s);
-      if (i < 0) data.games.unshift(g); else data.games[i] = g;
-    }, () => [...files, { path: s + '/index.html', data: gamePage(g) }], drop, say);
-    done(isNew ? `${g.title} на сайте` : `${g.title}: сохранено`, gh.live + s + '/', stamp);
+    const stamp = await publish(`${isNew ? 'Новая игра' : 'Обновление'}: ${set.title}`, files, () => {
+      const i = data.games.findIndex(x => x.slug === s), old = data.games[i];
+      if (isNew && old) throw new Error(`Адрес ${s} уже занят. Чтобы обновить ту игру, открой её через «Изменить».`);
+      if (!isNew && !old) throw new Error('Эту игру уже удалили с сайта из другой вкладки.');
+      const next = { ...(old || g), ...set, v: (old?.v || 0) + (pack ? 1 : 0) };
+      if (old) data.games[i] = next; else data.games.unshift(next);
+      return { puts: [{ path: s + '/index.html', data: gamePage(next) }], drop: [pack && `games/${s}/`, ...(art && old ? ART.map(k => old[k]) : [])].filter(Boolean) };
+    }, say);
+    done(isNew ? `${set.title} на сайте` : `${set.title}: сохранено`, gh.live + s + '/', stamp);
   });
 
   const del = !isNew && el('button.btn.ghost', { type: 'button' }, 'Удалить игру');
   if (del) job(del, note, async say => {
     if (!confirm(`Удалить «${g.title}» с сайта? Ссылка на игру перестанет работать.`)) return;
-    await publish(`Удалена игра: ${g.title}`, () => { data.games = data.games.filter(x => x.slug !== g.slug); }, () => [], [`games/${g.slug}/`, g.slug + '/', ...ART.map(k => g[k])].filter(Boolean), say);
+    await publish(`Удалена игра: ${g.title}`, [], () => {
+      const old = data.games.find(x => x.slug === g.slug);
+      data.games = data.games.filter(x => x !== old);
+      return { drop: [`games/${g.slug}/`, g.slug + '/', ...ART.map(k => old?.[k])].filter(Boolean) };
+    }, say);
     main(); toast('Игра удалена');
   });
 
