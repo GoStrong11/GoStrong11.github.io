@@ -45,36 +45,6 @@
    "updated": "2026-12-23T08:03:21.235Z"
   },
   {
-   "slug": "mighty-keep",
-   "title": "Mighty Keep",
-   "desc": {},
-   "color": "#57405f",
-   "orient": "landscape",
-   "v": 1,
-   "tag": {},
-   "how": {},
-   "hidden": false,
-   "files": [
-    "mighty-keep-src/board.js",
-    "mighty-keep-src/fx.js",
-    "mighty-keep-src/game.html",
-    "mighty-keep-src/game.js",
-    "mighty-keep-src/gl.js",
-    "mighty-keep-src/heroes.js",
-    "mighty-keep-src/main.js",
-    "mighty-keep-src/menu.js",
-    "mighty-keep-src/OFL.txt",
-    "mighty-keep-src/rules.js",
-    "mighty-keep-src/sound.js",
-    "mighty-keep-src/type.js",
-    "mighty-keep-src/ЗАМЫСЕЛ.md",
-    "mighty-keep.html"
-   ],
-   "entry": "mighty-keep.html",
-   "size": 302458,
-   "updated": "2026-12-23T08:03:00.859Z"
-  },
-  {
    "slug": "my-little-greenhouse",
    "title": "My Little Greenhouse",
    "desc": {
@@ -107,6 +77,36 @@
    "video": "covers/my-little-greenhouse-mxzfldum.mp4",
    "phoneVideo": null,
    "focus": 0.5
+  },
+  {
+   "slug": "mighty-keep",
+   "title": "Mighty Keep",
+   "desc": {},
+   "color": "#57405f",
+   "orient": "landscape",
+   "v": 1,
+   "tag": {},
+   "how": {},
+   "hidden": false,
+   "files": [
+    "mighty-keep-src/board.js",
+    "mighty-keep-src/fx.js",
+    "mighty-keep-src/game.html",
+    "mighty-keep-src/game.js",
+    "mighty-keep-src/gl.js",
+    "mighty-keep-src/heroes.js",
+    "mighty-keep-src/main.js",
+    "mighty-keep-src/menu.js",
+    "mighty-keep-src/OFL.txt",
+    "mighty-keep-src/rules.js",
+    "mighty-keep-src/sound.js",
+    "mighty-keep-src/type.js",
+    "mighty-keep-src/ЗАМЫСЕЛ.md",
+    "mighty-keep.html"
+   ],
+   "entry": "mighty-keep.html",
+   "size": 302458,
+   "updated": "2026-12-23T08:03:00.859Z"
   },
   {
    "slug": "ghost-plate",
@@ -243,6 +243,6 @@
    "phoneVideo": "covers/cosmic-merge-mxzfmyds-phone.mp4"
   }
  ],
- "stamp": 1798016807014,
+ "stamp": 1798016812589,
  "code": "mxzghjs8"
 }
