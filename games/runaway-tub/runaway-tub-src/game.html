@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2b3e63">
+<title>Runaway Tub</title>
+<style>
+html,body{margin:0;height:100%;background:#1d2c49;overflow:hidden;overscroll-behavior:none}
+body{display:flex;align-items:center;justify-content:center}
+#w{position:relative;overflow:hidden}
+canvas{position:absolute;left:0;top:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(#30508a,#c98f7d 70%,#f0c08a);color:#fff6e4;font:14px Georgia,serif;letter-spacing:3px;text-align:center}
+#load i{position:absolute;width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.75),inset 6px 6px 8px -5px #fff;animation:b 1.5s ease-in infinite;opacity:0}
+#load i:nth-child(2){margin-left:70px;animation-delay:.5s;scale:.7}#load i:nth-child(3){margin-left:-64px;animation-delay:.95s;scale:.85}
+@keyframes b{0%{transform:translateY(60px) scale(.3);opacity:0}25%{opacity:1}90%{transform:translateY(-70px) scale(1);opacity:.9}100%{transform:translateY(-78px) scale(1.35);opacity:0}}
+</style>
+</head>
+<body>
+<!-- parts: rules.js path.js gl.js mesh.js render.js type.js sound.js game.js menu.js main.js -->
+<div id="w"><canvas id="g"></canvas><canvas id="c"></canvas><div id="load"><i></i><i></i><i></i></div></div>
+<script>
+/*GAME*/
+</script>
+</body>
+</html>

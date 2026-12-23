@@ -10,6 +10,36 @@
  },
  "games": [
   {
+   "slug": "runaway-tub",
+   "title": "Runaway Tub",
+   "desc": {},
+   "color": "#00b3a7",
+   "orient": "landscape",
+   "v": 1,
+   "tag": {},
+   "how": {},
+   "hidden": false,
+   "files": [
+    "runaway-tub-src/game.html",
+    "runaway-tub-src/game.js",
+    "runaway-tub-src/gl.js",
+    "runaway-tub-src/main.js",
+    "runaway-tub-src/menu.js",
+    "runaway-tub-src/mesh.js",
+    "runaway-tub-src/OFL.txt",
+    "runaway-tub-src/path.js",
+    "runaway-tub-src/render.js",
+    "runaway-tub-src/rules.js",
+    "runaway-tub-src/sound.js",
+    "runaway-tub-src/type.js",
+    "runaway-tub-src/ЗАМЫСЕЛ.md",
+    "runaway-tub.html"
+   ],
+   "entry": "runaway-tub.html",
+   "size": 343373,
+   "updated": "2026-12-23T08:01:55.443Z"
+  },
+  {
    "slug": "chop-boss",
    "focus": 0.17,
    "title": "Chop Boss",
@@ -112,6 +142,6 @@
    "phoneVideo": "covers/cosmic-merge-mxzfmyds-phone.mp4"
   }
  ],
- "stamp": 1797989436008,
+ "stamp": 1798012915818,
  "code": "mxzghjs8"
 }
