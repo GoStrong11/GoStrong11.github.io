@@ -109,37 +109,6 @@
    "updated": "2026-12-23T08:03:00.859Z"
   },
   {
-   "slug": "ghost-plate",
-   "title": "Ghost Plate",
-   "desc": {},
-   "color": "#57405f",
-   "orient": "landscape",
-   "v": 1,
-   "tag": {},
-   "how": {},
-   "hidden": false,
-   "files": [
-    "ghost-plate.html",
-    "ghost-plate-src/cars.js",
-    "ghost-plate-src/city.js",
-    "ghost-plate-src/game.html",
-    "ghost-plate-src/game.js",
-    "ghost-plate-src/gl.js",
-    "ghost-plate-src/main.js",
-    "ghost-plate-src/menu.js",
-    "ghost-plate-src/OFL.txt",
-    "ghost-plate-src/render.js",
-    "ghost-plate-src/rules.js",
-    "ghost-plate-src/sound.js",
-    "ghost-plate-src/type.js",
-    "ghost-plate-src/ui.js",
-    "ghost-plate-src/ЗАМЫСЕЛ.md"
-   ],
-   "entry": "ghost-plate.html",
-   "size": 380838,
-   "updated": "2026-12-23T08:02:42.131Z"
-  },
-  {
    "slug": "chop-boss",
    "focus": 0.17,
    "title": "Chop Boss",
@@ -172,6 +141,37 @@
    "phone": "covers/chop-boss-mxzfi2cd-phone.webp",
    "video": null,
    "phoneVideo": "covers/chop-boss-mxzfi2cd-phone.mp4"
+  },
+  {
+   "slug": "ghost-plate",
+   "title": "Ghost Plate",
+   "desc": {},
+   "color": "#57405f",
+   "orient": "landscape",
+   "v": 1,
+   "tag": {},
+   "how": {},
+   "hidden": false,
+   "files": [
+    "ghost-plate.html",
+    "ghost-plate-src/cars.js",
+    "ghost-plate-src/city.js",
+    "ghost-plate-src/game.html",
+    "ghost-plate-src/game.js",
+    "ghost-plate-src/gl.js",
+    "ghost-plate-src/main.js",
+    "ghost-plate-src/menu.js",
+    "ghost-plate-src/OFL.txt",
+    "ghost-plate-src/render.js",
+    "ghost-plate-src/rules.js",
+    "ghost-plate-src/sound.js",
+    "ghost-plate-src/type.js",
+    "ghost-plate-src/ui.js",
+    "ghost-plate-src/ЗАМЫСЕЛ.md"
+   ],
+   "entry": "ghost-plate.html",
+   "size": 380838,
+   "updated": "2026-12-23T08:02:42.131Z"
   },
   {
    "slug": "runaway-tub",
@@ -243,6 +243,6 @@
    "phoneVideo": "covers/cosmic-merge-mxzfmyds-phone.mp4"
   }
  ],
- "stamp": 1798016831327,
+ "stamp": 1798016838454,
  "code": "mxzghjs8"
 }
