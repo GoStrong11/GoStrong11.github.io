@@ -1,6 +1,6 @@
 {
  "site": {
-  "name": "PICO",
+  "name": "PICO5",
   "contact": "",
   "about": {
    "en": "We make games that open right in the browser. Graphics, light, sound and music are written in code, so a whole game weighs less than a single photo.",
@@ -111,5 +111,5 @@
    "phoneVideo": "covers/cosmic-merge-mxzdpqrg-phone.mp4"
   }
  ],
- "stamp": 1797985666684
+ "stamp": 1797986099651
 }
