@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Cosmic Merge</title>
+<style>
+html,body{margin:0;height:100%;background:#0a0416;overflow:hidden;overscroll-behavior:none}
+body{display:flex;align-items:center;justify-content:center}
+canvas{display:block;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;cursor:pointer}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+'use strict';
+/* ---------- НАСТРОЙКИ: крути эти числа, чтобы менять ощущение от игры ---------- */
+const GRAVITY = 1900;          // сила притяжения
+const DROP_COOLDOWN = 0.32;    // пауза между бросками, сек
+const COMBO_WINDOW = 1.3;      // за сколько секунд надо слить следующую пару для комбо
+const DANGER_TIME = 2;         // сколько секунд можно быть выше линии
+const FEVER_TIME = 7;          // длина режима FEVER, сек
+const MAGNET = 900;            // как сильно одинаковые планеты тянутся друг к другу вблизи
+const AIM_TIME = s => Math.max(2.4, 6.4 - s * .45); // сколько секунд на прицел в секторе s
+const SPECIAL_CHANCE = .07;    // шанс звезды или бомбы
+const ROCK_SECTOR = 2;         // с какого сектора падают метеориты
+const ROCK_EVERY = s => Math.max(3, 8 - s); // раз во сколько бросков в секторе s
+const SPAWN_WEIGHTS = [28, 28, 23, 14, 7]; // как часто выпадают первые 5 планет
+// задания секторов: [какая планета, сколько штук создать]
+const GOALS = [[3,2],[4,2],[5,1],[5,2],[6,1],[6,2],[7,1],[7,2],[8,1],[8,2],[9,1],[10,1]];
+const PLANETS = [
+  {name:'Asteroid', r:14, col:'#c98f6d', dk:'#6b3a2c'},
+  {name:'Moon',     r:18, col:'#e3e9ff', dk:'#6470a8'},
+  {name:'Mercury',  r:23, col:'#ff9d42', dk:'#a3420c'},
+  {name:'Mars',     r:29, col:'#ff4a55', dk:'#94102f'},
+  {name:'Venus',    r:35, col:'#ffd83a', dk:'#b86a00'},
+  {name:'Earth',    r:42, col:'#2fa4ff', dk:'#0c3f9e'},
+  {name:'Neptune',  r:50, col:'#7a5cff', dk:'#3216a0'},
+  {name:'Uranus',   r:59, col:'#48f0d8', dk:'#078079'},
+  {name:'Saturn',   r:69, col:'#ffc478', dk:'#a4561b'},
+  {name:'Jupiter',  r:80, col:'#ff9a76', dk:'#96341f'},
+  {name:'Sun',      r:92, col:'#ffc02e', dk:'#e04a00'}
+];
+// палитры фона: верх, середина, низ, туманность 1, туманность 2, планета на фоне
+const THEMES = [
+  ['#3b1a8f','#5b2bb8','#ff6fb5','#ff4fa3','#4f7bff','#ff9ecb'],
+  ['#062a5e','#0f6aa8','#3fe0c8','#22c7ff','#3bffb0','#a5fff0'],
+  ['#4a0f4f','#b52a5e','#ffb14a','#ff6a3d','#ff3d8b','#ffe0a0'],
+  ['#0d1046','#3a2bb0','#a45cff','#6a5cff','#ff5ce1','#d6b8ff'],
+  ['#06301f','#0f7a5a','#c6f25a','#3dffa2','#ffe34d','#f1ffb0']
+];
+const STAR = 1, BOMB = 2, ROCK = 3; // особые предметы
+
+/* ---------- ЭКРАН ---------- */
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const FONT = 'ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold","Segoe UI Black","Segoe UI",Roboto,system-ui,sans-serif';
+const W = 390, TAU = Math.PI * 2, INK = '#2a0b52';
+let H = 780, S = 1, bg = null, bgOld = null, bgT = 1, sprites = [], kinds = [];
+const jar = {l:52, r:338, top:0, bot:0, line:0};
+const clamp = (v,a,b) => v < a ? a : v > b ? b : v;
+const rnd = (a,b) => a + Math.random() * (b - a);
+const out3 = t => 1 - Math.pow(1 - clamp(t,0,1), 3);
+const back = t => { t = clamp(t,0,1) - 1; return 1 + 2.7*t*t*t + 1.7*t*t; };
+const alpha = (hex, a) => hex + Math.round(clamp(a,0,1)*255).toString(16).padStart(2,'0');
+
+function resize(){
+  const iw = innerWidth || 390, ih = innerHeight || 780;
+  const w = iw / ih > 0.7 ? ih * 0.5 : iw;
+  const dpr = Math.min(devicePixelRatio || 1, 2.5);
+  cv.style.width = w + 'px'; cv.style.height = ih + 'px';
+  cv.width = Math.round(w * dpr); cv.height = Math.round(ih * dpr);
+  S = cv.width / W; H = cv.height / S;
+  const old = jar.bot;
+  jar.bot = H * 0.785; jar.top = clamp(H * 0.27, 186, 208); jar.line = jar.top + 24;
+  if (old) for (const b of balls) b.y += jar.bot - old;
+  bg = makeBg(sector); bgOld = null; bgT = 1;
+  sprites = PLANETS.map((p, i) => makeSprite(i)); kinds = [null, makeStar(), makeBomb(), makeRock()];
+}
+function layer(w, h){
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h));
+  return c;
+}
+function makeBg(sec){
+  const T = THEMES[(sec-1) % THEMES.length], c = layer(cv.width, cv.height), g = c.getContext('2d');
+  g.scale(S, S);
+  let q = g.createLinearGradient(0, 0, 0, H);
+  q.addColorStop(0, T[0]); q.addColorStop(.55, T[1]); q.addColorStop(1, T[2]);
+  g.fillStyle = q; g.fillRect(0, 0, W, H);
+  g.globalCompositeOperation = 'screen';
+  for (let i = 0; i < 26; i++) { // туманность лентой по диагонали
+    const t = i/25, x = t*W*1.2 - 40 + rnd(-50,50), y = H*(.62 - t*.5) + rnd(-60,60), r = rnd(50,130), col = T[3 + i%2];
+    q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, alpha(col,.2)); q.addColorStop(1, alpha(col,0));
+    g.fillStyle = q; g.fillRect(0, 0, W, H);
+  }
+  g.globalCompositeOperation = 'source-over';
+  for (let i = 0; i < 130; i++) {
+    g.globalAlpha = rnd(.2,.9); g.fillStyle = '#fff';
+    g.beginPath(); g.arc(rnd(0,W), rnd(0,H*.9), rnd(.4,1.4), 0, TAU); g.fill();
+  }
+  g.globalAlpha = 1;
+  // далёкая планета с кольцом
+  const px = sec % 2 ? 350 : 45, py = H*.2;
+  g.save(); g.globalAlpha = .4; g.translate(px, py); g.rotate(-.35);
+  q = g.createLinearGradient(-40,-50,40,50); q.addColorStop(0, T[5]); q.addColorStop(1, T[1]);
+  g.fillStyle = q; g.beginPath(); g.arc(0,0,48,0,TAU); g.fill();
+  g.strokeStyle = T[5]; g.lineWidth = 6; g.beginPath(); g.ellipse(0,0,80,17,0,-.35,Math.PI+.35); g.stroke(); g.restore();
+  // холмы внизу
+  for (const [y,a,k,f] of [[.86,.3,20,.016],[.91,.5,15,.024],[.955,.8,10,.034]]) {
+    g.fillStyle = alpha(T[0], a); g.beginPath(); g.moveTo(0, H);
+    for (let x = 0; x <= W; x += 6) g.lineTo(x, H*y + Math.sin(x*f + sec*2 + y*30)*k + Math.sin(x*f*2.3)*k*.4);
+    g.lineTo(W, H); g.fill();
+  }
+  // виньетка держит внимание в центре
+  q = g.createRadialGradient(W/2, H/2, H*.28, W/2, H/2, H*.68);
+  q.addColorStop(0, 'rgba(10,0,40,0)'); q.addColorStop(1, 'rgba(10,0,40,.5)');
+  g.fillStyle = q; g.fillRect(0, 0, W, H);
+  return c;
+}
+
+/* ---------- ПЛАНЕТЫ И ПРЕДМЕТЫ РИСУЮТСЯ КОДОМ ---------- */
+function makeSprite(i){
+  const p = PLANETS[i], r = p.r, R = i === 8 ? r*.84 : r, size = r * 2.6 * S;
+  const tex = layer(size, size), g = tex.getContext('2d');
+  g.translate(size/2, size/2); g.scale(S, S);
+  g.beginPath(); g.arc(0, 0, R-.5, 0, TAU); g.clip();
+  g.fillStyle = p.col; g.fillRect(-r, -r, 2*r, 2*r);
+  const spot = (x,y,a,b,c,rot=0) => { g.fillStyle = c; g.beginPath(); g.ellipse(x*R, y*R, a*R, b*R, rot, 0, TAU); g.fill(); };
+  const band = (y,h,c,amp=.045) => {
+    g.fillStyle = c; g.beginPath();
+    for (let x = -1.05; x <= 1.06; x += .07) g.lineTo(x*R, (y + Math.sin(x*6 + y*9)*amp)*R);
+    for (let x = 1.05; x >= -1.06; x -= .07) g.lineTo(x*R, (y + h + Math.sin(x*5 + y*5)*amp)*R);
+    g.fill();
+  };
+  const craters = (c, lite) => {
+    for (const [x,y,s] of [[-.6,-.45,.24],[.5,-.62,.18],[.75,.15,.22],[-.75,.35,.17],[.2,.78,.22],[-.1,-.82,.14]]) {
+      spot(x+.03, y+.05, s, s, lite); spot(x, y, s, s*.94, c);
+    }
+  };
+  if (i === 0) craters('#9a5f46', '#eab795');
+  if (i === 1) craters('#b3bfee', '#ffffff');
+  if (i === 2) craters('#e8721f', '#ffc37d');
+  if (i === 3) { band(-.45,.18,'#e02b45'); band(.42,.22,'#e02b45'); spot(0,-1,.55,.24,'#fff0ea'); spot(.7,-.1,.18,.12,'#c71d3c'); spot(-.7,.2,.14,.1,'#c71d3c'); }
+  if (i === 4) { band(-.75,.2,'#fff08a'); band(-.32,.16,'#ffb920'); band(.3,.18,'#fff08a'); band(.68,.24,'#ffb01c'); }
+  if (i === 5) {
+    spot(-.52,-.5,.44,.3,'#5be36b',-.4); spot(-.75,-.1,.22,.3,'#5be36b'); spot(.7,-.3,.3,.4,'#5be36b',.3);
+    spot(.38,.75,.44,.24,'#5be36b'); spot(-.62,.62,.24,.18,'#5be36b'); spot(0,-1.02,.5,.16,'#fff');
+    spot(.18,-.66,.32,.08,'#ffffffd0'); spot(.3,-.6,.2,.07,'#ffffffd0'); spot(-.5,.42,.28,.07,'#ffffffd0'); spot(.7,.32,.26,.07,'#ffffffd0');
+  }
+  if (i === 6) { band(-.7,.16,'#9d86ff'); band(-.28,.1,'#5c3cf0'); band(.36,.2,'#9d86ff'); band(.74,.2,'#5c3cf0'); spot(.62,-.45,.2,.1,'#4a2bd4'); }
+  if (i === 7) { band(-.72,.22,'#a8fff0'); band(-.3,.1,'#22d3bd'); band(.4,.16,'#a8fff0'); band(.7,.2,'#22d3bd'); }
+  if (i === 8) { band(-.75,.2,'#ffe3b3'); band(-.35,.13,'#f59f4a'); band(.35,.14,'#ffe3b3'); band(.66,.24,'#f59f4a'); }
+  if (i === 9) {
+    band(-.86,.2,'#ffe9d2'); band(-.5,.18,'#e2603f'); band(-.2,.12,'#ffd9bd'); band(.3,.18,'#e2603f');
+    band(.58,.12,'#ffe9d2'); band(.8,.2,'#c9482c'); spot(.6,.42,.2,.12,'#c22a2a'); spot(.6,.42,.13,.07,'#ff7a5c');
+  }
+  if (i === 10) {
+    const q = g.createRadialGradient(0,0,0,0,0,R);
+    q.addColorStop(0,'#fff7a8'); q.addColorStop(.6,'#ffd035'); q.addColorStop(1,'#ff8a1f');
+    g.fillStyle = q; g.fillRect(-r,-r,2*r,2*r);
+    spot(-.62,-.55,.24,.12,'#fff08a',.5); spot(.7,.5,.24,.12,'#ff9d2a',-.5); spot(-.35,.82,.24,.1,'#ff9d2a');
+  }
+  const sh = layer(size, size), h = sh.getContext('2d');
+  h.translate(size/2, size/2); h.scale(S, S); gloss(h, R, p.dk);
+  return {tex, sh, d: size/S, R: R/r};
+}
+// объём: тень снизу, отсвет по краю, блик и цветной контур
+function gloss(h, R, dk){
+  h.save(); h.beginPath(); h.arc(0, 0, R, 0, TAU); h.clip();
+  let q = h.createRadialGradient(-R*.3, -R*.38, R*.25, -R*.05, -R*.08, R*1.12);
+  q.addColorStop(0, 'rgba(255,255,255,.35)'); q.addColorStop(.4, 'rgba(255,255,255,0)');
+  q.addColorStop(.68, alpha(dk,.1)); q.addColorStop(1, alpha(dk,.85));
+  h.fillStyle = q; h.fillRect(-R, -R, 2*R, 2*R);
+  h.strokeStyle = 'rgba(255,255,255,.4)'; h.lineWidth = R*.07; h.lineCap = 'round';
+  h.beginPath(); h.arc(0, 0, R*.84, .22*Math.PI, .55*Math.PI); h.stroke();
+  q = h.createLinearGradient(0, -R*.92, 0, -R*.35);
+  q.addColorStop(0, 'rgba(255,255,255,.85)'); q.addColorStop(1, 'rgba(255,255,255,.05)');
+  h.fillStyle = q; h.beginPath(); h.ellipse(-R*.22, -R*.66, R*.44, R*.2, -.3, 0, TAU); h.fill();
+  h.restore();
+  const lw = Math.max(1.8, R*.065);
+  h.strokeStyle = dk; h.lineWidth = lw; h.beginPath(); h.arc(0, 0, R - lw/2, 0, TAU); h.stroke();
+}
+function kindLayer(fn){
+  const c = layer(60*S, 60*S), g = c.getContext('2d'); g.scale(S, S); g.translate(30, 30); fn(g); return c;
+}
+function starPath(g, r, r2){ g.beginPath(); for (let i = 0; i < 10; i++) { const a = i*Math.PI/5 - Math.PI/2, k = i%2 ? r2 : r; g.lineTo(Math.cos(a)*k, Math.sin(a)*k); } g.closePath(); }
+function makeStar(){ return kindLayer(g => {
+  g.lineJoin = 'round'; starPath(g, 21, 12.5);
+  const q = g.createLinearGradient(-20,-20,20,20);
+  ['#ff5c8a','#ffb03a','#fff25c','#5cf28e','#4cc3ff','#b06bff'].forEach((c,i) => q.addColorStop(i/5, c));
+  g.strokeStyle = '#fff'; g.lineWidth = 8; g.stroke(); g.fillStyle = q; g.strokeStyle = q; g.lineWidth = 4; g.stroke(); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.ellipse(-5,-10,5,2.5,-.6,0,TAU); g.fill();
+}); }
+function makeBomb(){ return kindLayer(g => {
+  g.fillStyle = '#3a2d63'; g.beginPath(); g.arc(0,0,21,0,TAU); g.fill(); gloss(g, 21, '#140828');
+}); }
+function makeRock(){ return kindLayer(g => {
+  g.beginPath(); for (let i = 0; i < 11; i++) { const a = i*TAU/11, k = 17 + [2,0,2.5,-.5,2,1,-1,2,0,2.5,.5][i]; g.lineTo(Math.cos(a)*k, Math.sin(a)*k); } g.closePath();
+  const q = g.createRadialGradient(-6,-8,2,0,0,21); q.addColorStop(0,'#8d86a8'); q.addColorStop(1,'#3b3358');
+  g.fillStyle = q; g.fill(); g.strokeStyle = '#1d1535'; g.lineWidth = 2.4; g.lineJoin = 'round'; g.stroke();
+  g.strokeStyle = '#ff7a2e'; g.lineWidth = 2.2; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(-10,-5); g.lineTo(-3,-1); g.lineTo(-5,7); g.moveTo(-3,-1); g.lineTo(6,-5); g.lineTo(9,-11); g.moveTo(4,10); g.lineTo(10,5); g.stroke();
+}); }
+
+function drawFace(r, lvl, mood, blink, lx, ly){
+  const e = r*.34, s = r*.19, y = r*.02;
+  ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.3, r*.07); ctx.strokeStyle = INK;
+  ctx.fillStyle = 'rgba(255,60,120,.38)';
+  for (const x of [-r*.6, r*.6]) { ctx.beginPath(); ctx.ellipse(x, r*.27, r*.13, r*.08, 0, 0, TAU); ctx.fill(); }
+  if (lvl === 10) {
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.moveTo(-r*.62, -r*.12); ctx.lineTo(r*.62, -r*.12); ctx.stroke();
+    for (const x of [-e, e]) {
+      ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(x, -r*.12, r*.26, 0, Math.PI); ctx.fill();
+      ctx.fillStyle = '#ffffff70'; ctx.beginPath(); ctx.ellipse(x - r*.07, -r*.02, r*.09, r*.03, -.6, 0, TAU); ctx.fill();
+    }
+  } else for (const x of [-e, e]) {
+    if (mood === 'joy') { ctx.beginPath(); ctx.arc(x, y + s*.4, s*.8, 1.1*Math.PI, 1.9*Math.PI); ctx.stroke(); }
+    else if (blink) { ctx.beginPath(); ctx.moveTo(x - s*.8, y); ctx.lineTo(x + s*.8, y); ctx.stroke(); }
+    else {
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(x, y, s, s*1.18, 0, 0, TAU); ctx.fill();
+      const k = mood === 'sad' ? .55 : .76, px = x + lx*s*.26, py = y + ly*s*.3;
+      ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(px, py, s*k, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(px - s*.24, py - s*.3, s*.27, 0, TAU); ctx.fill();
+    }
+  }
+  ctx.beginPath();
+  if (mood === 'joy') { ctx.arc(0, r*.27, r*.19, 0, Math.PI); ctx.closePath(); ctx.fillStyle = '#8d1240'; ctx.fill(); ctx.stroke(); }
+  else if (mood === 'wow') { ctx.fillStyle = '#8d1240'; ctx.ellipse(0, r*.38, r*.1, r*.13, 0, 0, TAU); ctx.fill(); ctx.stroke(); }
+  else if (mood === 'sad') { ctx.arc(0, r*.52, r*.14, 1.15*Math.PI, 1.85*Math.PI); ctx.stroke(); }
+  else { ctx.arc(0, r*.24, r*.15, .12*Math.PI, .88*Math.PI); ctx.stroke(); }
+}
+function drawPlanet(x, y, r, lvl, ang=0, mood='smile', blink=false, lx=0, ly=0, sq=0){
+  const sp = sprites[lvl], d = sp.d * r / PLANETS[lvl].r, R = r*sp.R;
+  const ring = front => {
+    ctx.save(); ctx.rotate(-.3); ctx.scale(1, .28); ctx.lineCap = 'butt';
+    for (const [k,w,c] of [[1.12,.24,'#a4561b'],[1.12,.17,'#ffe9b8'],[1.1,.05,'#f0a45c']]) {
+      ctx.strokeStyle = c; ctx.lineWidth = r*w; ctx.beginPath(); ctx.arc(0,0,r*k, front ? 0 : Math.PI, front ? Math.PI : TAU); ctx.stroke();
+    }
+    ctx.restore();
+  };
+  ctx.save(); ctx.translate(x, y); if (sq) ctx.scale(1 + sq, 1 - sq);
+  if (lvl === 10) {
+    ctx.save(); ctx.rotate(time*.4); ctx.fillStyle = '#ffb52e'; ctx.beginPath();
+    for (let i = 0; i < 24; i++) { const a = i*TAU/24, k = i%2 ? .97 : 1.13; ctx.lineTo(Math.cos(a)*r*k, Math.sin(a)*r*k); }
+    ctx.fill(); ctx.restore();
+  }
+  if (lvl === 8) ring(false);
+  ctx.save(); ctx.rotate(ang); ctx.drawImage(sp.tex, -d/2, -d/2, d, d); ctx.restore();
+  ctx.drawImage(sp.sh, -d/2, -d/2, d, d);
+  if (lvl === 8) ring(true);
+  ctx.rotate(Math.sin(ang)*.35); drawFace(R, lvl, mood, blink, lx, ly);
+  ctx.restore();
+}
+function drawKind(k, x, y, r, ang=0, sq=0){
+  ctx.save(); ctx.translate(x, y); if (sq) ctx.scale(1+sq, 1-sq);
+  const d = 60 * r/21;
+  if (k === STAR) {
+    const q = ctx.createRadialGradient(0,0,r*.4,0,0,r*1.7); q.addColorStop(0,'rgba(255,255,200,.65)'); q.addColorStop(1,'rgba(255,255,200,0)');
+    ctx.fillStyle = q; ctx.beginPath(); ctx.arc(0,0,r*1.7,0,TAU); ctx.fill();
+    ctx.rotate(Math.sin(time*4)*.15); ctx.drawImage(kinds[k], -d/2, -d/2, d, d); ctx.translate(0, r*.05); drawFace(r*.66, 0, 'joy', false, 0, 0);
+  } else if (k === BOMB) {
+    ctx.strokeStyle = '#d9b07a'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(r*.45,-r*.8); ctx.quadraticCurveTo(r*.7,-r*1.4,r*1.05,-r*1.15); ctx.stroke();
+    ctx.fillStyle = time*12%2 < 1 ? '#fff27a' : '#ff8a2e'; ctx.beginPath(); ctx.arc(r*1.05,-r*1.15,r*(.2+.08*Math.sin(time*40)),0,TAU); ctx.fill();
+    ctx.drawImage(kinds[k], -d/2, -d/2, d, d); drawFace(r*.85, 0, 'wow', false, 0, 0);
+  } else { ctx.rotate(ang); ctx.drawImage(kinds[k], -d/2, -d/2, d, d); }
+  ctx.restore();
+}
+
+/* ---------- ЗВУК И МУЗЫКА (тоже кодом, без файлов) ---------- */
+let ac = null, master = null, noise = null, muted = false, beat = 0, beatAt = 0;
+function initAudio(){
+  try {
+    if (!ac) {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      master = ac.createGain(); master.gain.value = muted ? 0 : .5;
+      const cmp = ac.createDynamicsCompressor(); master.connect(cmp); cmp.connect(ac.destination);
+      noise = ac.createBuffer(1, ac.sampleRate*.5, ac.sampleRate);
+      const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random()*2-1;
+    }
+    if (ac.state === 'suspended') ac.resume();
+  } catch (e) { ac = null; }
+}
+function tone(f0, f1, dur, vol, type='sine', delay=0, at=0){
+  if (!ac || muted) return;
+  const t = (at || ac.currentTime) + delay, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .03);
+}
+function hiss(dur, vol, freq, type='highpass', at=0){
+  if (!ac || muted) return;
+  const t = at || ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = noise; f.type = type; f.frequency.value = freq;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur);
+}
+const SCALE = [0,2,4,7,9,12,14,16,19,21,24], CHORDS = [[0,4,7],[-3,0,4],[-7,-3,0],[-5,-1,2]];
+const note = n => 330 * Math.pow(2, n/12);
+function music(){
+  if (!ac || muted || ac.state !== 'running') return;
+  if (beatAt < ac.currentTime - .3) beatAt = ac.currentTime + .05;
+  while (beatAt < ac.currentTime + .15) {
+    const hot = fever > 0, i = beat % 16, ch = CHORDS[(beat >> 4) % 4];
+    if (state === 'play') {
+      if (i % 4 === 0) tone(130, 45, .16, .3, 'sine', 0, beatAt);
+      if (i % 4 === 2) hiss(.05, .06, 7000, 'highpass', beatAt);
+      if ([0,3,6,10,12].includes(i)) tone(note(ch[0]-24), note(ch[0]-24), .2, .2, 'triangle', 0, beatAt);
+      if (hot || i % 2 === 0) { const n = ch[(i>>1) % 3] + (i % 8 > 3 ? 12 : 0); tone(note(n), note(n), .12, hot ? .07 : .045, hot ? 'square' : 'triangle', 0, beatAt); }
+    }
+    beat++; beatAt += 60 / (hot ? 144 : 112 + Math.min(sector,8)*2) / 4;
+  }
+}
+const sfx = {
+  drop(){ tone(520, 200, .1, .2); },
+  land(v){ tone(150, 70, .07, Math.min(.2, v/4000)); },
+  merge(l, c){ const f = note(SCALE[Math.min(c-1,10)]) * (l > 6 ? .5 : 1); tone(f*.7, f*1.5, .15, .5); tone(f*2, f*2, .25, .16, 'triangle', .04); if (l > 5) { tone(120, 40, .4, .6); hiss(.3, .2, 900, 'lowpass'); } },
+  win(){ [0,4,7,12,16].forEach((n,i) => tone(note(n), note(n), .28, .26, 'triangle', i*.08)); },
+  fever(){ tone(200, 1400, .5, .2, 'sawtooth'); [12,16,19,24].forEach((n,i) => tone(note(n), note(n), .2, .2, 'square', .1+i*.06)); },
+  boom(){ tone(160, 30, .5, .8); hiss(.45, .5, 1200, 'lowpass'); },
+  crack(){ hiss(.12, .3, 2500); },
+  star(){ [12,16,19,24].forEach((n,i) => tone(note(n), note(n), .15, .16, 'sine', i*.04)); },
+  tick(){ tone(900, 850, .05, .14, 'square'); },
+  warn(){ tone(240, 200, .1, .14, 'square'); },
+  over(){ [7,4,0,-5].forEach((n,i) => tone(note(n), note(n)*.97, .32, .3, 'triangle', i*.15)); },
+  pop(i){ tone(300 + i*25, 700 + i*25, .08, .2); }
+};
+const buzz = ms => { try { ac && navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+
+/* ---------- СОСТОЯНИЕ ---------- */
+let balls = [], parts = [], rings = [], floats = [], flies = [];
+let state = 'play', score = 0, shown = 0, best = 0, newBest = false, maxLvl = 0, sector = 1, got = 0;
+let cur = {k:0,l:0}, next = {k:0,l:0}, aim = W/2, heldX = W/2, ufoX = W/2, ufoY = 120, tilt = 0, cool = 0, hold = 0, queued = false;
+let combo = 0, comboT = 0, charge = 0, fever = 0, drops = 0, clearT = 0, goalPop = 0;
+let danger = 0, warnT = 0, shake = 0, flash = 0, zoom = 0, slow = 0, time = 0, overT = 0, popT = 0, dropped = false, scorePop = 0;
+let banner = null, ptr = null, comet = {x:-99, y:0, t:3};
+try { best = +localStorage.getItem('cosmic_best') || 0; } catch (e) {}
+const goal = () => GOALS[Math.min(sector, GOALS.length) - 1];
+const rOf = o => o.k ? 21 : PLANETS[o.l].r;
+
+function pick(){
+  if (drops === 4) return {k:STAR, l:0}; // первая звезда всегда рано: приятный сюрприз
+  if (drops > 6 && next.k === 0 && Math.random() < SPECIAL_CHANCE) return {k: Math.random() < .55 ? STAR : BOMB, l:0};
+  let t = Math.random() * SPAWN_WEIGHTS.reduce((a,b) => a + b, 0);
+  for (let i = 0; i < SPAWN_WEIGHTS.length; i++) if ((t -= SPAWN_WEIGHTS[i]) < 0) return {k:0, l:i};
+  return {k:0, l:0};
+}
+function setTheme(){ bgOld = bg; bg = makeBg(sector); bgT = 0; }
+function reset(){
+  const themed = sector !== 1;
+  balls = []; floats = []; flies = []; state = 'play'; score = shown = 0; newBest = queued = false; maxLvl = 4; sector = 1; got = 0;
+  drops = 0; next = {k:0,l:0}; cur = {k:0, l:2}; next = pick(); cool = .2; hold = 0;
+  combo = comboT = charge = fever = clearT = danger = overT = popT = slow = 0; aim = heldX = W/2;
+  if (themed) setTheme();
+  // стартовая раскладка: сливать можно с первого броска
+  [[2,W/2],[1,85],[3,140],[1,W/2+48],[3,300]].forEach(([l,x]) => { const b = addBall(l, x, jar.bot - PLANETS[l].r - 1); b.hit = true; });
+  banner = null;
+}
+function addBall(l, x, y, k=0, grow=false){
+  const R = k ? (k === ROCK ? 19 : 21) : PLANETS[l].r;
+  const b = {k, lvl:l, x, y, px:x, py:y, vx:0, vy:0, a:0, pa:0, va:0, R, r: grow ? R*.72 : R, w: 1/Math.pow(R,1.5),
+    age:0, over:0, pop: grow ? 1 : 0, bl: rnd(1,5), hit:grow, dead:false, sq:0, sv:0, joy: grow ? .7 : 0};
+  balls.push(b); return b;
+}
+function drop(){
+  if (state !== 'play' || clearT > 0) return;
+  if (cool > 0) { queued = true; return; } // быстрый тап не теряется
+  const R = rOf(cur), x = clamp(aim, jar.l + R, jar.r - R);
+  const b = addBall(cur.l, x + rnd(-.4,.4), jar.top - 38, cur.k); b.vy = 260;
+  heldX = x; drops++; cur = next; next = pick(); cool = fever > 0 ? .18 : DROP_COOLDOWN; hold = 0; dropped = true; sfx.drop();
+  if (sector >= ROCK_SECTOR && drops % ROCK_EVERY(sector) === 0) {
+    const rk = addBall(0, rnd(jar.l+25, jar.r-25), -30, ROCK); rk.vy = 300; rk.va = rnd(-6,6);
+    addFloat('METEOR!', W/2, jar.top + 90, 24, '#ff9a4d');
+  }
+}
+function burst(x, y, col, n, sp){
+  for (let i = 0; i < n && parts.length < 340; i++) {
+    const a = rnd(0,TAU), v = rnd(.3,1) * sp;
+    parts.push({x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v - 40, t:0, life:rnd(.35,.9), s:rnd(2.5,6.5), col: Math.random() < .3 ? '#fff' : col, sq: i%3 ? 0 : 2, a:rnd(0,TAU)});
+  }
+}
+function confetti(n=60){
+  const cs = ['#ff4d8d','#ffd23f','#3ddc84','#4cc9f0','#b388ff'];
+  for (let i = 0; i < n && parts.length < 340; i++)
+    parts.push({x:rnd(20,W-20), y:rnd(-40,60), vx:rnd(-60,60), vy:rnd(40,220), t:0, life:rnd(1.2,2.2), s:rnd(5,9), col:cs[i%5], sq:1, a:rnd(0,TAU)});
+}
+const ringFx = (x, y, r, max, col) => rings.push({x, y, r, max, t:0, col});
+function addFloat(txt, x, y, size, col){ floats.push({txt, x:clamp(x,70,W-70), y, size, col, t:0}); }
+function addScore(n){ score += n; scorePop = 1; }
+
+const PRAISE = ['', '', 'NICE!', 'GREAT!', 'AWESOME!', 'INSANE!', 'COSMIC!'];
+function fuse(x, y, l, vx, vy, ang){ // рождение планеты уровня l
+  combo = comboT > 0 ? combo + 1 : 1; comboT = COMBO_WINDOW;
+  const mul = combo * (fever > 0 ? 2 : 1);
+  if (l >= PLANETS.length) { // два солнца = сверхновая
+    addScore(10000 * mul); flash = 1; shake = 18; slow = .5; buzz(80); sfx.boom(); sfx.win(); confetti();
+    burst(x, y, '#ffd23f', 60, 520); ringFx(x, y, 60, 420, '#fff3a0');
+    addFloat('SUPERNOVA!', W/2, y, 38, '#ffe14d');
+    for (const o of balls) if (!o.dead && (o.k === ROCK || o.lvl < 4)) kill(o);
+    return;
+  }
+  const P = PLANETS[l], m = P.r*.72, n = addBall(l, clamp(x, jar.l+m, jar.r-m), y, 0, true);
+  n.vx = vx; n.vy = vy; n.a = n.pa = ang;
+  const pts = l*(l+1)*5 * mul; addScore(pts);
+  burst(x, y, P.col, 9 + l*3, 140 + l*30); ringFx(x, y, P.r*.7, P.r*2, P.col); ringFx(x, y, P.r*.4, P.r*1.5, '#ffffff');
+  addFloat('+' + pts, x, y - P.r*.4, 18 + l*1.6, '#fff');
+  if (combo > 1) floats = floats.filter(f => !f.txt.includes('×')), addFloat( // новая похвала заменяет старую
+PRAISE[Math.min(combo,6)] + ' ×' + combo, W/2, jar.top + 62, 24 + Math.min(combo,8)*2, '#ffe14d');
+  shake = Math.max(shake, l*.9 + combo); zoom = Math.max(zoom, l*.004); if (l > 5) { slow = .16; flash = Math.max(flash, .25); }
+  sfx.merge(l, combo); buzz(8 + l*3);
+  for (const o of balls) { // соседи радуются, метеориты рядом раскалываются
+    if (o.dead || o === n) continue; const d = Math.hypot(o.x-x, o.y-y);
+    if (d < P.r + o.R + 60) o.joy = Math.max(o.joy, .5);
+    if (o.k === ROCK && d < P.r + o.R + 16) { kill(o); addScore(100); addFloat('+100', o.x, o.y, 18, '#ffb067'); sfx.crack(); }
+  }
+  if (fever <= 0 && clearT <= 0) {
+    charge += .035 + l*.008 + (combo-1)*.025;
+    if (charge >= 1) {
+      charge = 1; fever = FEVER_TIME; hold = 0; sfx.fever(); flash = .6; shake = 10; buzz(60); ringFx(W/2, H/2, 40, 420, '#fff');
+      banner = {a:'EVERYTHING ×2', b:'FEVER!', t:0, col:'#ffe14d'};
+    }
+  }
+  if (l > maxLvl) { maxLvl = l; confetti(40); if (!banner) banner = {a:'NEW PLANET', b:P.name.toUpperCase() + '!', t:0, col:'#fff'}; }
+  if (clearT <= 0 && l === goal()[0] && got < goal()[1]) { got++; flies.push({x, y, l, t:0}); if (got >= goal()[1]) clearSector(); }
+}
+function kill(o){ o.dead = true; burst(o.x, o.y, o.k === ROCK ? '#8d86a8' : PLANETS[o.lvl].col, 9, 220); ringFx(o.x, o.y, o.r*.6, o.r*1.6, '#fff'); }
+function clearSector(){
+  clearT = 2.3; popT = .7; addScore(sector * 500); sfx.win(); confetti(90); flash = .5; slow = .3; buzz(70); queued = false;
+  banner = {a:'+' + sector*500, b:'SECTOR CLEAR!', t:0, col:'#7dffa8'};
+}
+function explode(b){
+  b.dead = true; sfx.boom(); shake = 16; flash = .5; slow = .12; buzz(70); let n = 0;
+  burst(b.x, b.y, '#ff8a2e', 40, 460); ringFx(b.x, b.y, 20, 120, '#ffcf5c'); ringFx(b.x, b.y, 10, 90, '#fff');
+  for (const o of balls) {
+    if (o.dead) continue; const dx = o.x-b.x, dy = o.y-b.y, d = Math.hypot(dx,dy) || 1;
+    if (d < 78 + o.r && (o.k === ROCK || (!o.k && o.lvl < 5))) { kill(o); n++; }
+    else if (d < 190) { const f = 420*(1-d/190)*Math.min(1, 40/o.R); o.vx += dx/d*f; o.vy += dy/d*f - f*.4; }
+  }
+  if (n) { addScore(n*50); addFloat('BOOM! +' + n*50, b.x, b.y - 30, 28, '#ffb03a'); }
+}
+function touch(a, b){ // возвращает true, если пара обработана без столкновения
+  if (a.k === BOMB || b.k === BOMB) { explode(a.k === BOMB ? a : b); return true; }
+  if (a.k === STAR || b.k === STAR) {
+    const s = a.k === STAR ? a : b, o = s === a ? b : a;
+    if (o.k === ROCK) { kill(o); sfx.crack(); return true; }
+    if (o.k) return false;
+    s.dead = o.dead = true; sfx.star(); burst(o.x, o.y, '#fff27a', 20, 260);
+    fuse(o.x, o.y, o.lvl + 1, o.vx, o.vy, o.a); return true;
+  }
+  if (!a.k && !b.k && a.lvl === b.lvl && a.age > .05 && b.age > .05) {
+    a.dead = b.dead = true;
+    fuse((a.x+b.x)/2, (a.y+b.y)/2, a.lvl + 1, (a.vx+b.vx)*.25, (a.vy+b.vy)*.25, (a.a+b.a)/2); return true;
+  }
+  return false;
+}
+
+/* ---------- ФИЗИКА ---------- */
+const MU = .3, PUSH = 420;
+function wall(b, nx, ny, depth, h){ // nx,ny смотрит от планеты к стене
+  const p = Math.min(depth, PUSH*h + Math.max(0, b.vx*nx + b.vy*ny)*h);
+  b.x -= nx*p; b.y -= ny*p;
+  const tx = -ny, ty = nx, rel = (b.x-b.px)*tx + (b.y-b.py)*ty + b.r*(b.a-b.pa);
+  const c = clamp(rel/3, -MU*p, MU*p);
+  b.x -= tx*c; b.y -= ty*c; b.a -= 2*c/b.r;
+}
+function magnets(dt){ // одинаковые планеты притягиваются: чаще случаются цепочки
+  for (let i = 0; i < balls.length; i++) for (let j = i+1; j < balls.length; j++) {
+    const a = balls[i], b = balls[j]; if (a.k || b.k || a.lvl !== b.lvl || !a.hit || !b.hit) continue;
+    const dx = b.x-a.x, dy = b.y-a.y, d = Math.hypot(dx,dy) || 1, gap = d - a.r - b.r;
+    const f = (fever > 0 ? 2300 : gap < 26 ? MAGNET : 0) * dt; if (!f) continue;
+    a.vx += dx/d*f; a.vy += dy/d*f; b.vx -= dx/d*f; b.vy -= dy/d*f;
+  }
+}
+function sub(h){
+  for (const b of balls) {
+    b.vy += GRAVITY*h; b.px = b.x; b.py = b.y; b.pa = b.a;
+    b.x += b.vx*h; b.y += b.vy*h; b.a += b.va*h;
+  }
+  for (let i = 0; i < balls.length; i++) {
+    const a = balls[i];
+    for (let j = i+1; j < balls.length && !a.dead; j++) {
+      const b = balls[j]; if (b.dead) continue;
+      const dx = b.x-a.x, dy = b.y-a.y, rs = a.r+b.r, d2 = dx*dx+dy*dy;
+      if (d2 > (rs+.6)*(rs+.6)) continue;
+      a.hit = b.hit = true;
+      if (touch(a, b)) continue;
+      const d = Math.sqrt(d2) || .001, ov = rs - d; if (ov <= 0) continue;
+      const nx = dx/d, ny = dy/d, W2 = a.w+b.w;
+      const vn = Math.max(0, (a.vx-b.vx)*nx + (a.vy-b.vy)*ny);
+      const p = Math.min(ov, (PUSH+vn)*h), l = p/W2;
+      a.x -= nx*l*a.w; a.y -= ny*l*a.w; b.x += nx*l*b.w; b.y += ny*l*b.w;
+      const tx = -ny, ty = nx;
+      const rel = ((a.x-a.px)-(b.x-b.px))*tx + ((a.y-a.py)-(b.y-b.py))*ty + a.r*(a.a-a.pa) + b.r*(b.a-b.pa);
+      const c = clamp(rel/(3*W2), -MU*l, MU*l);
+      a.x -= tx*c*a.w; a.y -= ty*c*a.w; b.x += tx*c*b.w; b.y += ty*c*b.w;
+      a.a -= 2*c*a.w/a.r; b.a -= 2*c*b.w/b.r;
+    }
+  }
+  for (const b of balls) {
+    if (b.dead) continue;
+    if (b.y + b.r > jar.bot) { wall(b, 0, 1, b.y + b.r - jar.bot, h); b.hit = true; if (b.k === BOMB) { explode(b); continue; } }
+    if (b.x - b.r < jar.l) wall(b, -1, 0, jar.l - b.x + b.r, h);
+    if (b.x + b.r > jar.r) wall(b, 1, 0, b.x + b.r - jar.r, h);
+    b.vx = (b.x-b.px)/h*.9995; b.vy = (b.y-b.py)/h*.9995; b.va = (b.a-b.pa)/h*.998;
+    const v = Math.hypot(b.vx, b.vy); if (v > 1200) { b.vx *= 1200/v; b.vy *= 1200/v; }
+  }
+  if (balls.some(b => b.dead)) balls = balls.filter(b => !b.dead);
+}
+function endGame(){
+  state = 'dying'; overT = 0; popT = .6; sfx.over(); shake = 12; buzz(120); banner = null; fever = 0;
+  if (score > best) { best = score; newBest = true; try { localStorage.setItem('cosmic_best', best); } catch (e) {} }
+}
+function step(dt){
+  time += dt;
+  if (state === 'play') {
+    for (const b of balls) b.v0 = b.vy;
+    magnets(dt); for (let i = 0; i < 4; i++) sub(dt/4);
+    cool = Math.max(0, cool - dt);
+    if (queued && cool <= 0) { queued = false; drop(); }
+    if (comboT > 0 && (comboT -= dt) <= 0) combo = 0;
+    if (fever > 0) { charge = Math.max(0, (fever -= dt)/FEVER_TIME); }
+    if (clearT > 0) { // сектор пройден: мелочь лопается, место освобождается
+      clearT -= dt;
+      if ((popT -= dt) <= 0) {
+        popT = .09; const o = balls.find(b => b.k === ROCK || (!b.k && b.lvl <= 2));
+        if (o) { kill(o); balls = balls.filter(b => !b.dead); addScore(50); addFloat('+50', o.x, o.y, 17, '#fff'); sfx.pop(balls.length % 12); }
+      }
+      if (clearT <= 0) { sector++; got = 0; setTheme(); const g = goal(); banner = {a:'MAKE ' + g[1] + ' × ' + PLANETS[g[0]].name.toUpperCase(), b:'SECTOR ' + sector, t:0, col:'#fff'}; goalPop = 1; }
+    } else if (dropped && fever <= 0 && cool <= 0) { // таймер прицела
+      const T = AIM_TIME(sector), left = Math.ceil(T - hold); hold += dt;
+      if (Math.ceil(T - hold) < left && left <= 3) sfx.tick();
+      if (hold >= T) drop();
+    }
+    let m = 0;
+    for (const b of balls) {
+      b.age += dt; b.r += (b.R - b.r) * Math.min(1, dt*14); b.pop = Math.max(0, b.pop - dt*4); b.joy = Math.max(0, b.joy - dt);
+      const hitV = (b.v0 || 0) - b.vy; if (hitV > 220) { b.sv += Math.min(6, hitV/130); if (hitV > 400) sfx.land(hitV); }
+      b.sv += (-b.sq*420 - b.sv*13)*dt; b.sq = clamp(b.sq + b.sv*dt, -.22, .22);
+      if (b.age > 1 && b.y - b.r < jar.line && clearT <= 0) b.over += dt * (fever > 0 ? .4 : 1); else b.over = Math.max(0, b.over - dt*3);
+      m = Math.max(m, b.over);
+    }
+    danger = m / DANGER_TIME;
+    if (danger > .25 && (warnT -= dt) <= 0) { warnT = .4 - danger*.2; sfx.warn(); }
+    if (danger >= 1) endGame();
+  } else if (state === 'dying') {
+    danger = 0;
+    if ((popT -= dt) <= 0) {
+      popT = Math.max(.03, .9 / (balls.length + 6)); const b = balls.pop();
+      if (b) { kill(b); sfx.pop(balls.length % 12); }
+      else { state = 'over'; overT = 0; if (newBest) { confetti(); sfx.win(); } }
+    }
+  } else overT += dt;
+  const R = rOf(cur), k = Math.min(1, dt*24), ox = ufoX;
+  heldX += (clamp(aim, jar.l+R, jar.r-R) - heldX)*k; ufoX += (heldX - ufoX)*Math.min(1, dt*18); ufoY += (jar.top - 38 - R - 13 - ufoY)*Math.min(1, dt*12);
+  tilt += (clamp((ufoX-ox)/dt*.0009, -.4, .4) - tilt)*Math.min(1, dt*10);
+  shown += (score - shown)*Math.min(1, dt*10); if (Math.abs(score - shown) < 1) shown = score;
+  scorePop = Math.max(0, scorePop - dt*5); goalPop = Math.max(0, goalPop - dt*2.5); bgT = Math.min(1, bgT + dt*1.2);
+  shake *= Math.pow(.0012, dt); zoom *= Math.pow(.002, dt); flash = Math.max(0, flash - dt*2.4);
+  for (const p of parts) { p.t += dt; p.vy += (p.sq === 1 ? 120 : 420)*dt; p.vx *= 1 - 1.5*dt; p.x += p.vx*dt; p.y += p.vy*dt; p.a += dt*6; }
+  parts = parts.filter(p => p.t < p.life);
+  for (const r of rings) r.t += dt*2.4; rings = rings.filter(r => r.t < 1);
+  for (const f of floats) f.t += dt; floats = floats.filter(f => f.t < 1);
+  for (const f of flies) if ((f.t += dt*1.7) >= 1) { goalPop = 1; ringFx(W/2-36, 54, 10, 44, '#fff'); }
+  flies = flies.filter(f => f.t < 1);
+  if (banner && (banner.t += dt) > 1.7) banner = null;
+  if ((comet.t -= dt) < 0) { comet.x -= 420*dt; comet.y += 210*dt; if (comet.x < -140) comet = {x:W+60, y:rnd(-60,H*.3), t:rnd(3,7)}; }
+}
+
+/* ---------- ОТРИСОВКА ---------- */
+function text(s, x, y, size, col, o=INK, align='center'){
+  ctx.font = `900 ${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  if (o) { ctx.lineWidth = size*.24; ctx.strokeStyle = o; ctx.strokeText(s, x, y + size*.05); }
+  ctx.fillStyle = col; ctx.fillText(s, x, y);
+}
+function rr(x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function panel(x, y, w, h, r){ rr(x,y,w,h,r); ctx.fillStyle = 'rgba(30,8,80,.5)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; ctx.stroke(); }
+const btn = () => ({x:W/2-112, y:H*.64, w:224, h:62});
+const hue = (o=0) => `hsl(${(time*220 + o) % 360},100%,65%)`;
+function drawItem(o, x, y, r, ...a){ o.k ? drawKind(o.k, x, y, r) : drawPlanet(x, y, r, o.l, ...a); }
+
+function drawUfo(x, y, r){
+  ctx.save(); ctx.translate(x, y + Math.sin(time*3)*2); ctx.rotate(tilt);
+  // купол и пилот
+  ctx.fillStyle = '#7df06a'; ctx.strokeStyle = '#1d6b2b'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(0,-13,10,11,0,0,TAU); ctx.fill(); ctx.stroke();
+  for (const e of [-4,4]) { ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(e,-14,2.7,time%3.4 < .12 ? .5 : 3.8,e*.06,0,TAU); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(e-.8,-15.4,1,0,TAU); ctx.fill(); }
+  ctx.fillStyle = 'rgba(170,240,255,.3)'; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(0,-6,21,Math.PI,TAU); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(0,-6,15.5,1.12*Math.PI,1.32*Math.PI); ctx.stroke();
+  // тарелка
+  let q = ctx.createLinearGradient(0,-10,0,12); q.addColorStop(0,'#ff9ad5'); q.addColorStop(.5,'#f0439b'); q.addColorStop(1,'#8a1a86');
+  ctx.fillStyle = q; ctx.strokeStyle = '#4b0d5e'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.ellipse(0,0,41,11.5,0,0,TAU); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.beginPath(); ctx.ellipse(-6,-6,24,2.4,0,0,TAU); ctx.fill();
+  // лампочки показывают оставшееся время
+  const left = 1 - hold/AIM_TIME(sector);
+  for (let i = 0; i < 5; i++) {
+    const on = i/5 < left; ctx.fillStyle = fever > 0 ? hue(i*50) : on ? (left < .4 ? '#ff5252' : '#fff27a') : 'rgba(40,0,60,.6)';
+    ctx.beginPath(); ctx.arc(-27+i*13.5, 3 + (i%4 ? 1.6 : 0), 3.1, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+}
+function drawJar(front){
+  const jw = jar.r-jar.l, jh = jar.bot-jar.top, hot = fever > 0;
+  const path = () => { const l = jar.l-3, r = jar.r+3, b = jar.bot+3; ctx.beginPath(); ctx.moveTo(l,jar.top); ctx.lineTo(l,b-14); ctx.quadraticCurveTo(l,b,l+14,b); ctx.lineTo(r-14,b); ctx.quadraticCurveTo(r,b,r,b-14); ctx.lineTo(r,jar.top); };
+  let q;
+  if (!front) {
+    path(); q = ctx.createLinearGradient(0,jar.top,0,jar.bot);
+    q.addColorStop(0,'rgba(22,6,66,.3)'); q.addColorStop(1,'rgba(22,6,66,.72)'); ctx.fillStyle = q; ctx.fill();
+    // подставка
+    q = ctx.createLinearGradient(0,jar.bot,0,jar.bot+18); q.addColorStop(0,'#c9b6ff'); q.addColorStop(.35,'#7b5be0'); q.addColorStop(1,'#35188a');
+    rr(jar.l-14,jar.bot+1,jw+28,17,8.5); ctx.fillStyle = q; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+    for (let i = 0; i < 9; i++) { ctx.fillStyle = hot ? hue(i*40) : (Math.floor(time*3)+i)%3 ? 'rgba(255,255,255,.35)' : '#7dfff0'; ctx.beginPath(); ctx.arc(jar.l+8+i*(jw-16)/8, jar.bot+11, 2.4, 0, TAU); ctx.fill(); }
+    // линия опасности
+    const bad = danger > .05; ctx.setLineDash([10,8]); ctx.lineDashOffset = -time*14; ctx.lineWidth = bad ? 4 : 2.5;
+    ctx.strokeStyle = bad ? `rgba(255,70,90,${.65+.35*Math.sin(time*18)})` : 'rgba(255,120,160,.55)';
+    ctx.beginPath(); ctx.moveTo(jar.l+4,jar.line); ctx.lineTo(jar.r-4,jar.line); ctx.stroke(); ctx.setLineDash([]);
+    return;
+  }
+  ctx.lineCap = ctx.lineJoin = 'round';
+  path(); ctx.strokeStyle = hot ? hue() : 'rgba(150,120,255,.45)'; ctx.globalAlpha = hot ? .5 : 1; ctx.lineWidth = 12; ctx.stroke(); ctx.globalAlpha = 1;
+  path(); ctx.strokeStyle = hot ? hue(60) : '#e6deff'; ctx.lineWidth = 4.5; ctx.stroke();
+  for (const x of [jar.l-3, jar.r+3]) { q = ctx.createLinearGradient(x-9,0,x+9,0); q.addColorStop(0,'#fff'); q.addColorStop(1,'#a78bff'); ctx.fillStyle = q; ctx.strokeStyle = INK; ctx.lineWidth = 2; rr(x-9,jar.top-7,18,12,6); ctx.fill(); ctx.stroke(); }
+  ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(jar.l+8,jar.top+42); ctx.lineTo(jar.l+8,jar.top+42+jh*.3); ctx.moveTo(jar.l+8,jar.top+58+jh*.3); ctx.lineTo(jar.l+8,jar.top+64+jh*.3); ctx.stroke();
+}
+function drawHud(){
+  // счёт слева
+  text(Math.round(shown).toLocaleString('en-US'), 16, 32, (score > 99999 ? 22 : 29)*(1+scorePop*.1), '#fff', INK, 'left');
+  text('BEST ' + Math.max(best,score).toLocaleString('en-US'), 16, 57, 11.5, '#ffe9a8', INK, 'left');
+  // звук
+  ctx.fillStyle = 'rgba(30,8,80,.5)'; ctx.beginPath(); ctx.arc(31,91,15,0,TAU); ctx.fill();
+  ctx.fillStyle = ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(23,88); ctx.lineTo(26,88); ctx.lineTo(31,84); ctx.lineTo(31,98); ctx.lineTo(26,94); ctx.lineTo(23,94); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); if (muted) { ctx.moveTo(34,88); ctx.lineTo(39,94); ctx.moveTo(39,88); ctx.lineTo(34,94); } else ctx.arc(31.5,91,6,-.9,.9); ctx.stroke();
+  // задание по центру
+  const g = goal(), k = 1 + Math.sin(goalPop*Math.PI)*.12;
+  ctx.save(); ctx.translate(W/2,46); ctx.scale(k,k);
+  panel(-66,-33,132,62,18); text('SECTOR ' + sector, 0, -19, 11.5, '#ffe14d');
+  drawPlanet(-33, 8, 17, g[0], 0, got >= g[1] ? 'joy' : 'smile', time%3 < .12);
+  text(got + '/' + g[1], 22, 9, 25, got >= g[1] ? '#7dffa8' : '#fff'); ctx.restore();
+  // шкала FEVER
+  const fx = W/2-66, fw = 132; rr(fx,82,fw,11,5.5); ctx.fillStyle = 'rgba(30,8,80,.6)'; ctx.fill();
+  if (charge > .02) {
+    const w = Math.max(11, fw*Math.min(1,charge)), q = ctx.createLinearGradient(fx,0,fx+fw,0);
+    if (fever > 0) for (let i = 0; i < 6; i++) q.addColorStop(i/5, hue(i*60)); else { q.addColorStop(0,'#ff4fa3'); q.addColorStop(1,'#ffd23f'); }
+    rr(fx,82,w,11,5.5); ctx.fillStyle = q; ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.4)'; rr(fx+4,84,Math.max(3,w-8),3,1.5); ctx.fill();
+  }
+  rr(fx,82,fw,11,5.5); ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1.5; ctx.stroke();
+  text('FEVER', W/2, 88, 9.5, '#fff');
+  // следующий предмет
+  ctx.fillStyle = 'rgba(30,8,80,.5)'; ctx.beginPath(); ctx.arc(W-40,42,28,0,TAU); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; ctx.stroke();
+  drawItem(next, W-40, 42, next.k ? 16 : Math.min(21, PLANETS[next.l].r)); text('NEXT', W-40, 77, 11.5, '#fff');
+}
+function draw(){
+  ctx.setTransform(1,0,0,1,0,0); ctx.globalAlpha = 1;
+  if (bgT < 1 && bgOld) { ctx.drawImage(bgOld,0,0); ctx.globalAlpha = bgT; }
+  ctx.drawImage(bg,0,0); ctx.setTransform(S,0,0,S,0,0);
+  for (let i = 0; i < 16; i++) { // мерцающие звёзды-искры
+    const a = Math.abs(Math.sin(time*(.5+i*.07)+i*2)), x = (i*97+31)%W, y = (i*173+47)%(H*.85), r = 1.5+a*3.5;
+    ctx.globalAlpha = a*.9; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(x,y-r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.quadraticCurveTo(x,y,x,y+r); ctx.quadraticCurveTo(x,y,x-r,y); ctx.quadraticCurveTo(x,y,x,y-r); ctx.fill();
+  }
+  ctx.globalAlpha = 1; let q;
+  if (comet.t < 0) { q = ctx.createLinearGradient(comet.x,comet.y,comet.x+110,comet.y-55); q.addColorStop(0,'#fff'); q.addColorStop(1,'rgba(255,255,255,0)'); ctx.strokeStyle = q; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(comet.x,comet.y); ctx.lineTo(comet.x+110,comet.y-55); ctx.stroke(); }
+  if (fever > 0) { // полосы скорости
+    for (let i = 0; i < 22; i++) { const x = (i*61+17)%W, y = ((i*137 + time*900*(1+i%3*.3)) % (H+160)) - 160; ctx.globalAlpha = .4; ctx.fillStyle = hue(i*30); ctx.fillRect(x,y,2.5,110); }
+    ctx.globalAlpha = 1;
+  }
+  ctx.save();
+  if (zoom > .001) { ctx.translate(W/2,jar.bot); ctx.scale(1+zoom,1+zoom); ctx.translate(-W/2,-jar.bot); }
+  if (shake > .2) ctx.translate(rnd(-shake,shake)*.6, rnd(-shake,shake)*.6);
+  drawJar(false);
+
+  const R = rOf(cur), hy = jar.top - 38, k = clamp(1 - cool/DROP_COOLDOWN, 0, 1);
+  if (state === 'play' && clearT <= 0) { // луч и точка приземления
+    let hit = jar.bot - R;
+    for (const b of balls) { const dx = Math.abs(b.x-heldX), s = b.r+R; if (b.hit && dx < s) hit = Math.min(hit, b.y - Math.sqrt(s*s-dx*dx)); }
+    if (hit > hy + 10) {
+      q = ctx.createLinearGradient(0,hy,0,hit+R); q.addColorStop(0,'rgba(140,255,240,.5)'); q.addColorStop(1,'rgba(140,255,240,.06)');
+      ctx.fillStyle = q; ctx.beginPath(); ctx.moveTo(ufoX-13,ufoY+6); ctx.lineTo(ufoX+13,ufoY+6); ctx.lineTo(heldX+R,hit); ctx.arc(heldX,hit,R,0,Math.PI); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 2; ctx.setLineDash([5,5]); ctx.lineDashOffset = -time*20; ctx.beginPath(); ctx.arc(heldX,hit,R-1,0,TAU); ctx.stroke(); ctx.setLineDash([]);
+    }
+  }
+  for (const b of balls) {
+    const sc = 1 + Math.sin(b.pop*Math.PI)*.16;
+    if (b.k) { if (b.k === ROCK && !b.hit) { ctx.strokeStyle = 'rgba(255,130,50,.6)'; ctx.lineWidth = 22; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(b.x,b.y-46); ctx.lineTo(b.x,b.y); ctx.stroke(); } drawKind(b.k, b.x, b.y, b.k === ROCK ? 21 : b.r, b.a, b.sq); continue; }
+    if (goal()[0] === b.lvl + 1 && got < goal()[1] && state === 'play') { ctx.strokeStyle = `rgba(255,240,130,${.35+.3*Math.sin(time*5)})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(b.x,b.y,b.r+1.5,0,TAU); ctx.stroke(); }
+    const mood = state === 'dying' || b.over > .3 ? 'sad' : b.joy > 0 || clearT > 0 ? 'joy' : !b.hit ? 'wow' : 'smile';
+    const dx = heldX-b.x, dy = hy-b.y, d = Math.hypot(dx,dy) || 1; // глаза следят за НЛО
+    drawPlanet(b.x, b.y + b.sq*b.r, b.r*sc, b.lvl, b.a, mood, (time+b.bl)%4 < .13, dx/d, dy/d, b.sq);
+  }
+  if (state === 'play') {
+    if (k > .05 && clearT <= 0) { const w = hold > AIM_TIME(sector)*.6 ? Math.sin(time*50)*1.5 : 0; drawItem(cur, heldX + w, hy + Math.sin(time*3)*2, R*back(k), 0, 'smile', time%3 < .12, 0, .8); }
+    drawUfo(ufoX, ufoY);
+  }
+  drawJar(true);
+
+  for (const r of rings) { ctx.globalAlpha = 1-r.t; ctx.strokeStyle = r.col; ctx.lineWidth = 8*(1-r.t)+.5; ctx.beginPath(); ctx.arc(r.x,r.y,r.r+(r.max-r.r)*out3(r.t),0,TAU); ctx.stroke(); }
+  for (const p of parts) {
+    const l = 1-p.t/p.life; ctx.globalAlpha = Math.min(1,2*l); ctx.fillStyle = p.col;
+    if (p.sq) { ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.a); if (p.sq === 1) ctx.fillRect(-p.s/2,-p.s*.3,p.s,p.s*.6); else { starPath(ctx,p.s*1.5*l,p.s*.7*l); ctx.fill(); } ctx.restore(); }
+    else { ctx.beginPath(); ctx.arc(p.x,p.y,p.s*l,0,TAU); ctx.fill(); }
+  }
+  ctx.globalAlpha = 1;
+  // цепочка планет под банкой
+  for (let i = 0; i < PLANETS.length; i++) {
+    const x = jar.l+10+i*(jar.r-jar.l-20)/10, y = jar.bot+34, r = 8+i*.4;
+    if (i <= maxLvl) { const d = sprites[i].d*r/PLANETS[i].r; ctx.drawImage(sprites[i].tex,x-d/2,y-d/2,d,d); ctx.drawImage(sprites[i].sh,x-d/2,y-d/2,d,d); }
+    else { ctx.fillStyle = 'rgba(30,8,80,.55)'; ctx.beginPath(); ctx.arc(x,y,r,0,TAU); ctx.fill(); text('?',x,y,10,'rgba(255,255,255,.6)',null); }
+  }
+  for (const f of floats) { ctx.globalAlpha = Math.min(1,(1-f.t)*2.5); text(f.txt, f.x, f.y-46*out3(f.t), f.size*back(f.t*5), f.col); }
+  ctx.globalAlpha = 1; ctx.restore();
+  drawHud();
+  for (const f of flies) { const t = f.t*f.t*(3-2*f.t), x = f.x+(W/2-33-f.x)*t + Math.sin(t*Math.PI)*50, y = f.y+(54-f.y)*t; drawPlanet(x,y,PLANETS[f.l].r+(17-PLANETS[f.l].r)*t,f.l,0,'joy'); }
+
+  if (!dropped && state === 'play') { // подсказка новичку
+    const x = W/2 + Math.sin(time*2.2)*70, y = jar.top + (jar.bot-jar.top)*.38;
+    text('DRAG & RELEASE', W/2, y-34, 27, '#fff'); text('match the same planets', W/2, y-7, 14.5, '#ffe14d');
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.arc(x,y+32,21,0,TAU); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x,y+32,13,0,TAU); ctx.fill();
+  }
+  if (danger > .05) {
+    q = ctx.createRadialGradient(W/2,H/2,H*.3,W/2,H/2,H*.62); q.addColorStop(0,'rgba(255,30,70,0)'); q.addColorStop(1,`rgba(255,30,70,${Math.min(.6,danger*.7)})`);
+    ctx.fillStyle = q; ctx.fillRect(0,0,W,H);
+  }
+  if (flash > 0) { ctx.fillStyle = `rgba(255,245,215,${flash*.7})`; ctx.fillRect(0,0,W,H); }
+  if (banner) {
+    const t = banner.t, y = jar.top + 128; ctx.save(); ctx.globalAlpha = Math.min(1,(1.7-t)*4);
+    q = ctx.createLinearGradient(0,0,W,0); q.addColorStop(0,'rgba(30,8,80,0)'); q.addColorStop(.25,'rgba(30,8,80,.8)'); q.addColorStop(.75,'rgba(30,8,80,.8)'); q.addColorStop(1,'rgba(30,8,80,0)');
+    ctx.fillStyle = q; const h = 92*out3(t*5); ctx.fillRect(0,y-h/2,W,h);
+    ctx.translate(W/2,y); const b = back(t*3.5); ctx.scale(b,b);
+    text(banner.a,0,-24,16,'#ffe14d'); text(banner.b,0,11,banner.b.length > 11 ? 36 : 44,banner.col); ctx.restore();
+  }
+  if (state === 'over') drawOver();
+}
+function drawOver(){
+  const k = Math.min(1,overT*3), b = btn(), y = H*.27, h = b.y + b.h/2 - y;
+  ctx.fillStyle = `rgba(16,2,48,${.65*k})`; ctx.fillRect(0,0,W,H);
+  ctx.save(); ctx.translate(W/2,H*.45); const s = back(overT*2.6); ctx.scale(s,s); ctx.translate(-W/2,-H*.45);
+  let q = ctx.createLinearGradient(0,y,0,y+h); q.addColorStop(0,'#7d4bf0'); q.addColorStop(1,'#3d1b9c');
+  rr(42,y,W-84,h,30); ctx.fillStyle = q; ctx.fill(); ctx.strokeStyle = '#d6c4ff'; ctx.lineWidth = 4; ctx.stroke();
+  drawPlanet(W/2, y-8, 46, maxLvl, time*.6, newBest ? 'joy' : 'smile', time%3 < .12);
+  text(newBest ? 'NEW BEST!' : 'GAME OVER', W/2, y+h*.27, 30, newBest ? '#ffe14d' : '#fff');
+  const n = Math.round(score*out3(overT/1.1)).toLocaleString('en-US'); text(n, W/2, y+h*.48, n.length > 7 ? 46 : 54, '#fff');
+  text('SECTOR ' + sector + '   ·   BEST ' + best.toLocaleString('en-US'), W/2, y+h*.67, 13.5, '#e2d4ff');
+  const p = 1 + Math.sin(time*5)*.025; ctx.translate(W/2,b.y+b.h/2); ctx.scale(p,p);
+  ctx.fillStyle = '#a81c4e'; rr(-b.w/2,-b.h/2+6,b.w,b.h,b.h/2); ctx.fill();
+  q = ctx.createLinearGradient(0,-b.h/2,0,b.h/2); q.addColorStop(0,'#ff86a8'); q.addColorStop(.5,'#ff4778'); q.addColorStop(1,'#f02d68');
+  ctx.fillStyle = q; rr(-b.w/2,-b.h/2,b.w,b.h,b.h/2); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
+  text('PLAY AGAIN',0,1,25,'#fff','#8a1240'); ctx.restore();
+}
+
+/* ---------- УПРАВЛЕНИЕ ---------- */
+const pos = e => { const r = cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; };
+cv.addEventListener('pointerdown', e => {
+  initAudio(); const p = pos(e);
+  if (Math.hypot(p.x-31, p.y-91) < 22) { muted = !muted; if (master) master.gain.value = muted ? 0 : .5; return; }
+  if (state === 'over') {
+    const b = btn();
+    if (overT > .35 && p.x > b.x && p.x < b.x+b.w && p.y > b.y-6 && p.y < b.y+b.h+6) reset();
+    return;
+  }
+  ptr = {id:e.pointerId, x:p.x, y:p.y}; aim = p.x;
+  try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+});
+cv.addEventListener('pointermove', e => { if (!ptr || ptr.id === e.pointerId) aim = pos(e).x; });
+cv.addEventListener('pointerup', e => {
+  if (!ptr || ptr.id !== e.pointerId) return;
+  const p = pos(e), dx = Math.abs(p.x-ptr.x), dy = Math.abs(p.y-ptr.y); ptr = null; aim = p.x;
+  if (dy > 70 && dy > dx*1.5) return; // это свайп ленты, а не бросок
+  drop();
+});
+cv.addEventListener('pointercancel', () => ptr = null);
+document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
+addEventListener('resize', resize);
+
+/* ---------- ЗАПУСК ---------- */
+resize(); reset();
+let last = performance.now(), acc = 0;
+function frame(now){
+  const dt = Math.min(.05, Math.max(0, (now-last)/1000)); last = now;
+  slow = Math.max(0, slow - dt); acc += dt * (slow > 0 ? .3 : 1); // замедление на больших слияниях
+  while (acc >= 1/120) { step(1/120); acc -= 1/120; }
+  music(); draw(); requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

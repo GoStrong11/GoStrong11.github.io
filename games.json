@@ -1,0 +1,115 @@
+{
+ "site": {
+  "name": "PICO",
+  "contact": "",
+  "about": {
+   "en": "We make games that open right in the browser. Graphics, light, sound and music are written in code, so a whole game weighs less than a single photo.",
+   "uk": "Ми робимо ігри, які відкриваються просто в браузері. Графіка, світло, звук і музика в них написані кодом, тому ціла гра важить менше за одну фотографію.",
+   "ru": "Мы делаем игры, которые открываются прямо в браузере. Графика, свет, звук и музыка в них написаны кодом, поэтому целая игра весит меньше одной фотографии."
+  }
+ },
+ "games": [
+  {
+   "slug": "chop-boss",
+   "focus": 0.17,
+   "title": "Chop Boss",
+   "desc": {
+    "en": "Throw knives at a spinning target on a circus stage. Do not hit the blades already stuck in it, and make your way to the bosses.",
+    "uk": "Кидай ножі в мішень, що крутиться на цирковій сцені. Не влуч у клинки, які вже стирчать, і дійди до босів.",
+    "ru": "Метай ножи в крутящуюся мишень на цирковой сцене. Не попади по уже воткнутым клинкам и доберись до боссов."
+   },
+   "color": "#c3382d",
+   "orient": "portrait",
+   "v": 1,
+   "tag": {
+    "en": "Knives on Stage",
+    "uk": "Ножі на сцені",
+    "ru": "Ножи на сцене"
+   },
+   "how": {
+    "en": "Tap or click to throw a knife.",
+    "uk": "Натисни на екран, щоб кинути ніж.",
+    "ru": "Нажми на экран, чтобы бросить нож."
+   },
+   "hidden": false,
+   "files": [
+    "index.html"
+   ],
+   "entry": "index.html",
+   "size": 97914,
+   "updated": "2026-12-23T00:14:37.183Z",
+   "cover": "covers/chop-boss-mxzdru67.jpg",
+   "phone": "covers/chop-boss-mxzdru67-phone.jpg",
+   "video": "covers/chop-boss-mxzdru67.mp4",
+   "phoneVideo": "covers/chop-boss-mxzdru67-phone.mp4"
+  },
+  {
+   "slug": "my-little-greenhouse",
+   "title": "My Little Greenhouse",
+   "desc": {
+    "en": "A cosy farm shop. Pick tomatoes, load the train, serve shoppers, hire workers and send out trucks full of orders.",
+    "uk": "Затишна ферма з крамницею. Збирай помідори, вози їх потягом, продавай покупцям, наймай працівників і відправляй фури із замовленнями.",
+    "ru": "Уютная ферма с магазином. Собирай помидоры, вози их на поезде, продавай покупателям, нанимай работников и отправляй фуры с заказами."
+   },
+   "color": "#6cc63c",
+   "orient": "landscape",
+   "v": 1,
+   "tag": {
+    "en": "Tomato Empire",
+    "uk": "Томатна імперія",
+    "ru": "Томатная империя"
+   },
+   "how": {
+    "en": "Phone: drag a finger anywhere on the screen.\nComputer: WASD, arrows or mouse. E opens upgrades, Esc closes a window.",
+    "uk": "Телефон: веди пальцем у будь-якому місці екрана.\nКомп’ютер: WASD, стрілки або миша. E відкриває покращення, Esc закриває вікно.",
+    "ru": "Телефон: веди пальцем в любом месте экрана.\nКомпьютер: WASD, стрелки или мышь. E открывает улучшения, Esc закрывает окно."
+   },
+   "hidden": false,
+   "files": [
+    "index.html"
+   ],
+   "entry": "index.html",
+   "size": 497583,
+   "updated": "2026-12-23T00:13:58.795Z",
+   "cover": "covers/my-little-greenhouse-mxzdr0jv.jpg",
+   "phone": null,
+   "video": "covers/my-little-greenhouse-mxzdr0jv.mp4",
+   "phoneVideo": null
+  },
+  {
+   "slug": "cosmic-merge",
+   "focus": 0.81,
+   "title": "Cosmic Merge",
+   "desc": {
+    "en": "Drop planets into the jar and match the same ones to make new, bigger planets.",
+    "uk": "Кидай планети в банку та з’єднуй однакові, щоб виходили нові, більші.",
+    "ru": "Бросай планеты в банку и соединяй одинаковые, чтобы получались новые, крупнее."
+   },
+   "color": "#2496ae",
+   "orient": "portrait",
+   "v": 1,
+   "tag": {
+    "en": "Planet Drop",
+    "uk": "Падіння планет",
+    "ru": "Падение планет"
+   },
+   "how": {
+    "en": "Drag left or right and release to drop a planet.",
+    "uk": "Веди вліво або вправо і відпусти, щоб скинути планету.",
+    "ru": "Веди влево или вправо и отпусти, чтобы сбросить планету."
+   },
+   "hidden": false,
+   "files": [
+    "index.html"
+   ],
+   "entry": "index.html",
+   "size": 50902,
+   "updated": "2026-12-23T00:12:59.452Z",
+   "cover": "covers/cosmic-merge-mxzdpqrg.jpg",
+   "phone": "covers/cosmic-merge-mxzdpqrg-phone.jpg",
+   "video": "covers/cosmic-merge-mxzdpqrg.mp4",
+   "phoneVideo": "covers/cosmic-merge-mxzdpqrg-phone.mp4"
+  }
+ ],
+ "stamp": 1797985666684
+}

@@ -1,0 +1,355 @@
+// Админка: вход по ключу GitHub, добавление и обновление игр, настройки сайта.
+import { el, logo, copy, toast } from '../assets/core.js';
+import { GitHub } from './gh.js';
+import { readFiles, slugify } from './files.js';
+import { Preview, fromImage } from './capture.js';
+
+const KEY_URL = 'https://github.com/settings/tokens/new?scopes=public_repo&description=' + encodeURIComponent('Сайт с играми');
+const CORE = ['index.html', '404.html', 'README.md', 'assets/site.css', 'assets/core.js', 'assets/bg.js', 'assets/home.js', 'assets/play.js', 'assets/icon.svg',
+  'admin/index.html', 'admin/admin.css', 'admin/admin.js', 'admin/gh.js', 'admin/files.js', 'admin/capture.js'];
+const RESERVED = new Set(['assets', 'admin', 'games', 'covers']);
+const ART = ['cover', 'phone', 'video', 'phoneVideo'];
+const LANGS = [['en', 'английский'], ['uk', 'украинский'], ['ru', 'русский']];
+const ABOUT = {
+  en: 'We make games that open right in the browser. Graphics, light, sound and music are written in code, so a whole game weighs less than a single photo.',
+  uk: 'Ми робимо ігри, які відкриваються просто в браузері. Графіка, світло, звук і музика в них написані кодом, тому ціла гра важить менше за одну фотографію.',
+  ru: 'Мы делаем игры, которые открываются прямо в браузере. Графика, свет, звук и музыка в них написаны кодом, поэтому целая игра весит меньше одной фотографии.',
+};
+const main_ = v => v?.en || v?.ru || v?.uk || '';
+const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
+
+const app = document.querySelector('#app');
+let gh, data, preview;
+
+const show = (...kids) => { preview?.stop(); preview = null; clearInterval(show.timer); app.replaceChildren(...kids.filter(Boolean)); scrollTo(0, 0); };
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const mb = n => n > 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' МБ' : Math.max(1, Math.round(n / 1024)) + ' КБ';
+const local = async p => { const r = await fetch('../' + p, { cache: 'no-store' }); if (!r.ok) throw new Error('Не нашёл файл ' + p); return r.blob(); };
+const field = (label, input, hint) => el('label.field', {}, el('span', {}, label), input, hint && el('small', {}, hint));
+
+/** Одно поле на трёх языках. Пустой перевод сайт заменит английским. */
+function texts(id, value = {}, rows = 1) {
+  const inputs = LANGS.map(([k, name]) => el(rows > 1 ? 'textarea' : 'input', { id: id + k, value: value?.[k] || '', rows: rows > 1 ? rows : null, 'aria-label': name }));
+  const box = el('div.tri', {}, LANGS.map(([k], i) => el('label', {}, el('b', {}, k === 'uk' ? 'UA' : k.toUpperCase()), inputs[i])));
+  box.read = () => Object.fromEntries(LANGS.map(([k], i) => [k, inputs[i].value.trim()]).filter(x => x[1]));
+  return box;
+}
+const field3 = (label, box, hint) => el('div.field', {}, el('span', {}, label), box, hint && el('small', {}, hint));
+
+/** Кнопка с работой: пока идёт — неактивна, ошибка показывается под ней. */
+function job(btn, note, fn) {
+  btn.addEventListener('click', async e => {
+    e.preventDefault();
+    if (btn.disabled) return;
+    btn.disabled = true; note.className = 'note'; note.textContent = '';
+    try { await fn(msg => { note.textContent = msg; }); } catch (err) { console.error(err); note.className = 'note bad'; note.textContent = err.message; }
+    btn.disabled = false;
+  });
+  return btn;
+}
+
+/* ---------- страницы, которые собирает админка ---------- */
+
+const FONTS = '<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@400;600;800;900&family=JetBrains+Mono:wght@700&family=Outfit:wght@400;600;800;900&family=Space+Mono:wght@700&display=swap">';
+
+function og(title, desc, image, link) {
+  return [`<meta property="og:type" content="website">`, `<meta property="og:title" content="${esc(title)}">`, desc && `<meta property="og:description" content="${esc(desc)}">`,
+    `<meta property="og:url" content="${esc(link)}">`, image && `<meta property="og:image" content="${esc(gh.live + image)}">\n<meta property="og:image:width" content="1280">\n<meta property="og:image:height" content="800">`,
+    `<meta name="twitter:card" content="summary_large_image">`].filter(Boolean).join('\n');
+}
+
+/** Страница игры с карточкой для Telegram и других мессенджеров. */
+function gamePage(g) {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>${esc(g.title)} | ${esc(data.site.name)}</title>
+<meta name="description" content="${esc(main_(g.desc) || g.title)}">
+<meta name="theme-color" content="#0a0a0f">${g.hidden ? '\n<meta name="robots" content="noindex">' : ''}
+${og(g.title, main_(g.desc) || 'Play right in the browser', g.cover, gh.live + g.slug + '/')}
+<link rel="icon" href="../assets/icon.svg">
+${FONTS}
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body class="game" data-game="${esc(g.slug)}" style="--c:${esc(g.color)}">
+<div id="app"></div>
+<script type="module" src="../assets/play.js"></script>
+</body>
+</html>
+`;
+}
+
+function homePage(html) {
+  const first = data.games.find(g => !g.hidden && g.cover);
+  const block = `<!--og-->\n${og(data.site.name, 'Game studio. Our games open right in the browser, nothing to download.', first?.cover, gh.live)}\n<!--/og-->`;
+  html = html.replace(/<title>.*?<\/title>/s, () => `<title>${esc(data.site.name)}</title>`);
+  return /<!--og-->/.test(html) ? html.replace(/<!--og-->.*<!--\/og-->/s, () => block) : html.replace('</head>', () => block + '\n</head>');
+}
+
+/* ---------- публикация ---------- */
+
+async function publish(message, change, puts, drop, say) {
+  say('Готовлю файлы…');
+  data = JSON.parse(await gh.read('games.json')); // свежий список, вдруг его меняли с другого устройства
+  change();
+  data.stamp = Date.now();
+  const home = await gh.read('index.html');
+  await gh.commit(message, [...puts(), { path: 'index.html', data: homePage(home) }, { path: 'games.json', data: JSON.stringify(data, null, 1) }], drop,
+    p => say(`Загружаю… ${Math.round(p * 100)}%`));
+  return data.stamp;
+}
+
+/** Экран «готово»: ссылка сразу, статус обновляется, когда сайт пересоберётся. */
+function done(title, link, stamp) {
+  const state = el('p.note', {}, 'Сайт обновляется, обычно это занимает около минуты…');
+  const open = el('a.btn', { href: link, target: '_blank', rel: 'noopener' }, 'Открыть');
+  show(head(), el('section.card.done', {}, el('h1', {}, title), el('div.link', {}, el('code', {}, link), el('button.btn.red', { type: 'button', onclick: async () => { await copy(link); toast('Ссылка скопирована'); } }, 'Скопировать ссылку')),
+    state, el('div.row', {}, open, el('button.btn', { type: 'button', onclick: main }, 'К списку игр'))));
+  gh.waitLive(stamp).then(ok => {
+    state.textContent = ok ? 'Готово, на сайте уже новая версия.' : 'GitHub публикует дольше обычного. Проверь ссылку через несколько минут.';
+    state.className = ok ? 'note good' : 'note';
+  });
+}
+
+/* ---------- экраны ---------- */
+
+function head() {
+  return el('header', {}, el('a', { href: '#', onclick: e => { e.preventDefault(); if (data) main(); }, 'aria-label': 'К списку игр' }, logo(data?.site.name || 'PICO')),
+    data && gh.live && el('nav', {}, el('button.btn', { type: 'button', onclick: settings }, 'Настройки'), el('a.btn', { href: gh.live, target: '_blank', rel: 'noopener' }, 'Открыть сайт')));
+}
+
+function login() {
+  const key = el('input', { type: 'password', name: 'password', id: 'key', autocomplete: 'current-password', required: true, placeholder: 'ghp_…' });
+  const note = el('p.note'), btn = el('button.btn.red', { type: 'submit' }, 'Войти');
+  const form = el('form', {}, el('input', { type: 'text', name: 'username', autocomplete: 'username', value: 'Админ сайта', hidden: true }), field('Ключ от сайта', key), btn, note);
+  job(btn, note, async say => {
+    if (!key.value.trim()) throw new Error('Вставь ключ. Где его взять, написано ниже.');
+    say('Вхожу…');
+    gh = new GitHub(key.value.trim());
+    const ready = await gh.connect();
+    try { // браузер предложит запомнить ключ, как обычный пароль
+      if (window.PasswordCredential) navigator.credentials.store(new PasswordCredential({ id: 'Админ сайта', password: gh.token })).then(() => navigator.credentials.preventSilentAccess()).catch(() => { });
+    } catch { /* не поддерживается */ }
+    if (ready) { data = JSON.parse(await gh.read('games.json')); main(); } else first();
+  });
+  show(head(), el('section.card.login', {}, el('h1', {}, 'Вход в админку'), form,
+    el('details', { open: !key.value }, el('summary', {}, 'Где взять ключ'),
+      el('ol', {},
+        el('li', {}, 'Открой ', el('a', { href: KEY_URL, target: '_blank', rel: 'noopener' }, 'страницу создания ключа'), '. Если аккаунта GitHub нет, он предложит зарегистрироваться, это бесплатно.'),
+        el('li', {}, 'В поле Expiration выбери No expiration, чтобы ключ не закончился. Ниже должна стоять одна галочка, public_repo.'),
+        el('li', {}, 'Нажми зелёную кнопку Generate token внизу и скопируй ключ. Он начинается с ghp_.'),
+        el('li', {}, 'Вставь его сюда и разреши браузеру запомнить пароль.')),
+      el('p', {}, 'Ключ даёт доступ к сайту. Никому его не показывай.'))));
+}
+
+/** Самая первая публикация: только с компьютера, где лежит папка сайта. */
+function first() {
+  const note = el('p.note'), btn = el('button.btn.red', { type: 'button' }, 'Опубликовать сайт');
+  if (!LOCAL) { show(head(), el('section.card', {}, el('h1', {}, 'Сайт не найден'), el('p', {}, `В аккаунте ${gh.owner} нет сайта с играми. Проверь, что ключ создан в том же аккаунте.`), el('button.btn', { type: 'button', onclick: login }, 'Назад'))); return; }
+  job(btn, note, async say => {
+    say('Создаю место для сайта…');
+    await gh.prepare();
+    try { data = JSON.parse(await (await local('games.json')).text()); } catch { data = { site: { name: 'PICO', contact: '', about: ABOUT }, games: [] }; }
+    data.stamp = Date.now();
+    const puts = [{ path: '.nojekyll', data: '' }];
+    for (const p of CORE) puts.push({ path: p, data: p === 'index.html' ? homePage(await (await local(p)).text()) : await local(p) });
+    for (const g of data.games) {
+      for (const f of g.files) puts.push({ path: `games/${g.slug}/${f}`, data: await local(`games/${g.slug}/${f}`) });
+      for (const f of ART.map(k => g[k])) if (f) puts.push({ path: f, data: await local(f) });
+      puts.push({ path: g.slug + '/index.html', data: gamePage(g) });
+    }
+    puts.push({ path: 'games.json', data: JSON.stringify(data, null, 1) });
+    await gh.commit('Первая публикация сайта', puts, [], p => say(`Загружаю… ${Math.round(p * 100)}%`));
+    say('Включаю сайт…');
+    const on = await gh.enablePages(), stamp = data.stamp;
+    done('Сайт опубликован', gh.live, stamp);
+    if (!on) app.querySelector('.done').append(el('p', {}, 'Если через пару минут сайт не откроется, зайди в ',
+      el('a', { href: `https://github.com/${gh.owner}/${gh.repo}/settings/pages`, target: '_blank', rel: 'noopener' }, 'настройки Pages'), `, выбери ветку ${gh.branch} и нажми Save.`));
+  });
+  show(head(), el('section.card', {}, el('h1', {}, 'Осталось опубликовать'), el('p', {}, `Вошёл как ${gh.owner}. Сайт появится по адресу ${gh.owner.toLowerCase()}.github.io, его увидят все, у кого есть ссылка.`), btn, note));
+}
+
+/** Обновление кода сайта из папки на компьютере, игры не трогает. */
+async function pushDesign(say) {
+  const files = [];
+  for (const p of CORE) if (p !== 'index.html') files.push({ path: p, data: await local(p) });
+  const home = await (await local('index.html')).text();
+  data = JSON.parse(await gh.read('games.json')); data.stamp = Date.now();
+  await gh.commit('Обновление сайта', [...files, { path: 'index.html', data: homePage(home) }, ...data.games.map(g => ({ path: g.slug + '/index.html', data: gamePage(g) })),
+    { path: 'games.json', data: JSON.stringify(data, null, 1) }], [], p => say(`Загружаю… ${Math.round(p * 100)}%`));
+  done('Сайт обновлён', gh.live, data.stamp);
+}
+
+function dropzone(onFiles, label, small) {
+  const note = el('p.note'), pick = el('input', { type: 'file', multiple: true, accept: '.html,.htm,.zip', id: 'pick' });
+  const take = async src => {
+    note.className = 'note'; note.textContent = 'Читаю игру…';
+    try { const pack = await readFiles(src); note.textContent = ''; onFiles(pack); } catch (e) { console.error(e); note.className = 'note bad'; note.textContent = e.message; }
+    pick.value = '';
+  };
+  pick.onchange = () => pick.files.length && take(pick.files);
+  const z = el('label.drop' + (small ? '.small' : ''), {}, pick, el('b', {}, label), !small && el('span', {}, 'HTML-файл, ZIP или папка. Можно нажать и выбрать'), note);
+  window.ondragover = e => { e.preventDefault(); z.classList.add('over'); };
+  window.ondragleave = e => { if (!e.relatedTarget) z.classList.remove('over'); };
+  window.ondrop = e => { e.preventDefault(); z.classList.remove('over'); if (e.dataTransfer.items.length) take(e.dataTransfer); };
+  return z;
+}
+
+function main() {
+  const note = el('p.note');
+  const act = (label, title, fn, cls = '') => job(el('button.btn' + cls, { type: 'button', title }, label), note, fn);
+  const rows = data.games.map((g, i) => el('li', { style: { '--c': g.color } },
+    g.cover ? el('img', { src: gh.live + g.cover, alt: '', loading: 'lazy' }) : el('span.noimg'),
+    el('div.what', {}, el('b', {}, g.title), el('small', {}, `Версия ${g.v}` + (g.hidden ? ', видна только по ссылке' : '') + (i === 0 && !g.hidden ? ', главная на сайте' : ''))),
+    el('div.row', {},
+      el('button.btn', { type: 'button', onclick: async () => { await copy(gh.live + g.slug + '/'); toast('Ссылка скопирована'); } }, 'Ссылка'),
+      el('button.btn', { type: 'button', onclick: () => editor(g) }, 'Изменить'),
+      i > 0 && act('Выше', 'Поднять на одно место', async say => {
+        await publish(`Порядок игр: ${g.title}`, () => { const k = data.games.findIndex(x => x.slug === g.slug); if (k > 0) data.games.splice(k - 1, 0, ...data.games.splice(k, 1)); }, () => [], [], say);
+        main(); toast('Порядок сохранён');
+      }))));
+  const design = LOCAL && act('Обновить код сайта с этого компьютера', 'Заливает страницы и дизайн из папки, игры не трогает', pushDesign);
+  show(head(), dropzone(p => editor(null, p), 'Перетащи сюда игру'),
+    note, el('ul.games', {}, rows), !rows.length && el('p', {}, 'Игр пока нет. Перетащи первую в поле выше.'), design && el('div.row', {}, design));
+}
+
+function settings() {
+  const name = el('input', { id: 'sname', value: data.site.name, maxLength: 24 }), contact = el('input', { id: 'scontact', value: data.site.contact || '', placeholder: '@имя_в_telegram' });
+  const about = texts('sabout', data.site.about, 3);
+  const note = el('p.note'), btn = el('button.btn.red', { type: 'button' }, 'Сохранить');
+  job(btn, note, async say => {
+    if (!name.value.trim()) throw new Error('Напиши название сайта.');
+    const site = { name: name.value.trim(), contact: contact.value.trim(), about: about.read() };
+    const stamp = await publish('Настройки сайта', () => { data.site = site; }, () => data.games.map(g => ({ path: g.slug + '/index.html', data: gamePage(g) })), [], say);
+    done('Настройки сохранены', gh.live, stamp);
+  });
+  show(head(), el('section.card', {}, el('h1', {}, 'Настройки сайта'), field('Название', name, 'Буква I в логотипе станет джойстиком'),
+    field('Куда слать отзывы', contact, 'Твой @имя в Telegram, почта или ссылка. У игр появится кнопка «Написать отзыв». Адрес увидят все'), field3('О студии', about, 'Крупный текст внизу главной. Можно оставить пустым'), el('div.row', {}, btn, el('button.btn', { type: 'button', onclick: main }, 'Назад')), note));
+}
+
+function editor(g, pack) {
+  const isNew = !g;
+  g = structuredClone(g || { slug: '', title: pack.title, desc: { [/[а-яё]/i.test(pack.desc) ? 'ru' : 'en']: pack.desc }, color: '#57405f', orient: 'landscape', v: 0 });
+  let art = null, touched = false;
+
+  const title = el('input', { id: 'gtitle', value: g.title, maxLength: 60 });
+  const slug = el('input', { id: 'gslug', value: g.slug || slugify(g.title), disabled: !isNew, maxLength: 50, spellcheck: false });
+  const tag = texts('gtag', g.tag), desc = texts('gdesc', g.desc, 3), how = texts('ghow', g.how, 2);
+  const color = el('input', { type: 'color', id: 'gcolor', value: g.color }), hidden = el('input', { type: 'checkbox', id: 'ghidden', checked: !!g.hidden });
+  const orient = el('select', { id: 'gorient' }, el('option', { value: 'landscape' }, 'Горизонтальная или любая'), el('option', { value: 'portrait' }, 'Вертикальная, как телефон'));
+  orient.value = g.orient;
+  title.oninput = () => { if (isNew && !touched) slug.value = slugify(title.value); };
+  slug.oninput = () => { touched = true; };
+
+  /* обложка */
+  const box = el('div.play'), canvas = el('canvas', { width: 640, height: 400 }), ctx = canvas.getContext('2d'), vid = el('video', { muted: true, loop: true, playsInline: true, hidden: true });
+  const sample = el('div.sample', {}, el('div.screen', {}, canvas, vid), el('b'));
+  const zoom = el('input', { type: 'range', id: 'gzoom', min: .5, max: 2, step: .02, value: 1 }), pos = el('input', { type: 'range', id: 'gpos', min: 0, max: 1, step: .01, value: .5 });
+  const cnote = el('p.note'), snap = el('button.btn.red', { type: 'button' }, 'Снять обложку'), again = el('button.btn', { type: 'button', hidden: true }, 'Переснять');
+  const img = el('input', { type: 'file', accept: 'image/*', id: 'gimg' });
+  const paint = () => { sample.style.setProperty('--c', color.value); sample.querySelector('b').textContent = title.value; };
+  color.addEventListener('input', paint); title.addEventListener('input', paint);
+
+  const still = async src => {
+    const b = await createImageBitmap(src).catch(() => null);
+    if (b) ctx.drawImage(b, 0, 0, 640, 400);
+  };
+  const live = () => { art = null; vid.hidden = true; vid.pause(); again.hidden = true; snap.hidden = false; };
+  const setArt = a => {
+    art = a; color.value = a.color; paint(); still(a.cover);
+    if (a.video) { vid.src = URL.createObjectURL(a.video); vid.hidden = false; vid.play().catch(() => { }); } else vid.hidden = true;
+    snap.hidden = true; again.hidden = false;
+  };
+  again.onclick = live;
+  job(snap, cnote, async say => {
+    const a = await preview.shot();
+    say('Записываю живое превью, играй дальше…');
+    Object.assign(a, await preview.record(5, p => { snap.style.setProperty('--p', p); }));
+    say(''); snap.style.removeProperty('--p'); setArt(a);
+  });
+  img.onchange = async () => { try { cnote.textContent = ''; if (img.files[0]) setArt(await fromImage(img.files[0])); } catch (e) { cnote.className = 'note bad'; cnote.textContent = e.message; } img.value = ''; };
+  zoom.oninput = () => { preview.zoom = +zoom.value; }; pos.oninput = () => { preview.y = +pos.value; };
+
+  /* запуск игры в окошке */
+  let running = false, source = null;
+  const start = () => {
+    if (!source) return;
+    running = true; preview.run(source.html, source.base, orient.value);
+    zoom.value = preview.zoom; pos.value = preview.y;
+  };
+  orient.onchange = start;
+  const setPack = p => {
+    pack = p;
+    source = p.files.length === 1 ? { html: p.html } : null;
+    info.textContent = `${p.files.length === 1 ? 'Один файл' : 'Файлов: ' + p.files.length}, ${mb(p.size)}`;
+    if (p.packed) { warn.hidden = false; warn.textContent = 'Похоже на сборку Unity со сжатием. Если игра не запустится, включи в Unity: Player Settings, Publishing Settings, Decompression Fallback.'; } else warn.hidden = true;
+    if (source) start(); else { running = false; preview.stop(); box.replaceChildren(el('p', {}, 'Игру из нескольких файлов можно снять после публикации: открой её здесь через «Изменить». Пока можно загрузить картинку.')); }
+  };
+  const info = el('small'), warn = el('p.note.bad', { hidden: true });
+
+  const note = el('p.note'), save = el('button.btn.red.wide', { type: 'button' }, isNew ? 'Опубликовать игру' : 'Сохранить');
+  job(save, note, async say => {
+    const s = slugify(slug.value);
+    if (!title.value.trim()) throw new Error('Напиши название игры.');
+    if (!s || RESERVED.has(s)) throw new Error('Придумай другой адрес: латинские буквы, цифры и дефис.');
+    if (isNew && data.games.some(x => x.slug === s)) throw new Error(`Адрес ${s} уже занят. Чтобы обновить ту игру, открой её через «Изменить».`);
+    if (snap.disabled) throw new Error('Подожди пару секунд, превью ещё записывается.');
+    Object.assign(g, { slug: s, title: title.value.trim(), tag: tag.read(), desc: desc.read(), how: how.read(), color: color.value, orient: orient.value, hidden: hidden.checked });
+    const files = [], drop = [], id = Date.now().toString(36);
+    if (pack) {
+      drop.push(`games/${s}/`);
+      for (const f of pack.files) files.push({ path: `games/${s}/${f.path}`, data: f.data });
+      g.files = pack.files.map(f => f.path); g.entry = pack.entry; g.size = pack.size; g.v += 1; g.updated = new Date().toISOString();
+    }
+    if (art) {
+      g.focus = art.focus; // какая часть кадра важнее, для афиши
+      for (const k of ART) {
+        if (g[k]) drop.push(g[k]);
+        g[k] = art[k] ? `covers/${s}-${id}${k.startsWith('phone') ? '-phone' : ''}.${art[k].type.includes('jpeg') ? 'jpg' : art[k].type.includes('mp4') ? 'mp4' : 'webm'}` : null;
+        if (g[k]) files.push({ path: g[k], data: art[k] });
+      }
+    }
+    const stamp = await publish(`${isNew ? 'Новая игра' : 'Обновление'}: ${g.title}`, () => {
+      const i = data.games.findIndex(x => x.slug === s);
+      if (i < 0) data.games.unshift(g); else data.games[i] = g;
+    }, () => [...files, { path: s + '/index.html', data: gamePage(g) }], drop, say);
+    done(isNew ? `${g.title} на сайте` : `${g.title}: сохранено`, gh.live + s + '/', stamp);
+  });
+
+  const del = !isNew && el('button.btn.ghost', { type: 'button' }, 'Удалить игру');
+  if (del) job(del, note, async say => {
+    if (!confirm(`Удалить «${g.title}» с сайта? Ссылка на игру перестанет работать.`)) return;
+    await publish(`Удалена игра: ${g.title}`, () => { data.games = data.games.filter(x => x.slug !== g.slug); }, () => [], [`games/${g.slug}/`, g.slug + '/', ...ART.map(k => g[k])].filter(Boolean), say);
+    main(); toast('Игра удалена');
+  });
+
+  const swap = !isNew && dropzone(setPack, 'Перетащи сюда новую версию игры', true);
+  show(head(), el('div.editor', {},
+    el('section', {}, el('h1', {}, isNew ? 'Новая игра' : g.title), swap, info, warn, el('div.playbox', {}, box),
+      el('p.tip', {}, 'Поиграй до красивого момента и нажми «Снять обложку». Получится картинка и живое превью на 5 секунд.')),
+    el('form', { onsubmit: e => e.preventDefault() },
+      sample, el('div.sliders', {}, field('Масштаб', zoom), field('Выше или ниже', pos)),
+      el('div.row', {}, snap, again, el('label.btn', {}, img, 'Загрузить картинку')), cnote,
+      field('Название', title), field('Адрес страницы', slug, isNew ? 'Так будет выглядеть ссылка. Потом поменять нельзя' : 'Не меняется, чтобы старые ссылки работали'),
+      field3('Короткая фраза', tag, 'Два-три слова, на главной горят градиентом под названием'),
+      field3('Описание', desc, 'Сначала сайт показывает английский. Чего нет, то заменит другим языком'), field3('Управление', how),
+      field('Экран', orient), field('Цвет свечения', color),
+      el('label.check', {}, hidden, el('span', {}, 'Показывать только по ссылке', el('small', {}, 'Игры не будет на главной, удобно для тестов'))),
+      save, note, el('div.row', {}, el('button.btn', { type: 'button', onclick: main }, 'Назад'), del))));
+
+  preview = new Preview(box);
+  paint();
+  if (g.cover) { snap.textContent = 'Снять новую обложку'; const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => { if (!running || !art) ctx.drawImage(i, 0, 0, 640, 400); }; i.src = gh.live + g.cover; }
+  if (pack) setPack(pack);
+  else {
+    const base = `${gh.live}games/${g.slug}/`, file = base + (g.entry || 'index.html');
+    fetch(file, { cache: 'no-cache' }).then(r => r.ok ? r.text() : Promise.reject()).then(html => { if (!pack && preview) { source = { html, base: new URL('.', file).href }; start(); } })
+      .catch(() => { box.replaceChildren(el('p', {}, 'Игра ещё публикуется. Зайди сюда через минуту.')); });
+  }
+  // Живой образец плитки: показывает, что попадёт на обложку прямо сейчас
+  show.timer = setInterval(() => { if (running && !art && preview) preview.draw(ctx, 640, 400); }, 120);
+}
+
+login();
