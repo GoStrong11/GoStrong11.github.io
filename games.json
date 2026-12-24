@@ -10,6 +10,32 @@
  },
  "games": [
   {
+   "slug": "crepe-ahoy",
+   "title": "Crepe Ahoy",
+   "desc": {},
+   "color": "#57405f",
+   "orient": "portrait",
+   "v": 1,
+   "tag": {},
+   "how": {},
+   "hidden": false,
+   "files": [
+    "OFL.txt",
+    "crepe-ahoy.html",
+    "promo/icon-1024.png",
+    "promo/icon-512.png",
+    "promo/screen-1.jpg",
+    "promo/screen-2.jpg",
+    "promo/screen-3.jpg",
+    "promo/screen-4.jpg",
+    "promo/screen-5.jpg",
+    "promo/screen-6.jpg"
+   ],
+   "entry": "crepe-ahoy.html",
+   "size": 4323560,
+   "updated": "2026-12-24T10:29:26.952Z"
+  },
+  {
    "slug": "dawnhill",
    "title": "Dawnhill",
    "desc": {},
@@ -418,6 +444,6 @@
    "phoneVideo": "covers/cosmic-merge-mxzfmyds-phone.mp4"
   }
  ],
- "stamp": 1798108137990,
+ "stamp": 1798108172707,
  "code": "my02lo4g"
 }
