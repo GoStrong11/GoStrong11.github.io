@@ -10,6 +10,28 @@
  },
  "games": [
   {
+   "slug": "dawnhill",
+   "title": "Dawnhill",
+   "desc": {},
+   "color": "#c6774b",
+   "orient": "portrait",
+   "v": 1,
+   "tag": {},
+   "how": {},
+   "hidden": false,
+   "files": [
+    "index.html"
+   ],
+   "entry": "index.html",
+   "size": 89061,
+   "updated": "2026-12-24T10:28:54.969Z",
+   "focus": 0.25,
+   "cover": "covers/dawnhill-my1f5ohk.jpg",
+   "phone": "covers/dawnhill-my1f5ohk-phone.webp",
+   "video": null,
+   "phoneVideo": "covers/dawnhill-my1f5ohk-phone.mp4"
+  },
+  {
    "slug": "wreck-road",
    "title": "Wreck Road",
    "desc": {},
@@ -396,6 +418,6 @@
    "phoneVideo": "covers/cosmic-merge-mxzfmyds-phone.mp4"
   }
  ],
- "stamp": 1798107528828,
+ "stamp": 1798108137990,
  "code": "my02lo4g"
 }
