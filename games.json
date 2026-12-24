@@ -10,6 +10,28 @@
  },
  "games": [
   {
+   "slug": "meow-row",
+   "title": "Meow Row",
+   "desc": {},
+   "color": "#da7b2b",
+   "orient": "portrait",
+   "v": 1,
+   "tag": {},
+   "how": {},
+   "hidden": false,
+   "files": [
+    "index.html"
+   ],
+   "entry": "index.html",
+   "size": 76496,
+   "updated": "2026-12-24T10:16:06.896Z",
+   "focus": 0.25,
+   "cover": "covers/meow-row-my1ep7u8.jpg",
+   "phone": "covers/meow-row-my1ep7u8-phone.webp",
+   "video": null,
+   "phoneVideo": "covers/meow-row-my1ep7u8-phone.mp4"
+  },
+  {
    "slug": "kitesong",
    "title": "Kitesong",
    "desc": {},
@@ -352,6 +374,6 @@
    "phoneVideo": "covers/cosmic-merge-mxzfmyds-phone.mp4"
   }
  ],
- "stamp": 1798107300689,
+ "stamp": 1798107372379,
  "code": "my02lo4g"
 }
