@@ -111,6 +111,37 @@
    "phoneVideo": "covers/dawnhill-my1hzz02-phone.mp4"
   },
   {
+   "slug": "chop-boss",
+   "focus": 0.17,
+   "title": "Chop Boss",
+   "desc": {
+    "en": "Throw knives at a spinning target on a circus stage. Do not hit the blades already stuck in it, and make your way to the bosses.",
+    "uk": "Кидай ножі в мішень, що крутиться на цирковій сцені. Не влуч у клинки, які вже стирчать, і дійди до босів."
+   },
+   "color": "#c3382d",
+   "orient": "portrait",
+   "v": 1,
+   "tag": {
+    "en": "Knives on Stage",
+    "uk": "Ножі на сцені"
+   },
+   "how": {
+    "en": "Tap or click to throw a knife.",
+    "uk": "Натисни на екран, щоб кинути ніж."
+   },
+   "hidden": false,
+   "files": [
+    "index.html"
+   ],
+   "entry": "index.html",
+   "size": 97914,
+   "updated": "2026-12-23T00:14:37.183Z",
+   "cover": "covers/chop-boss-mxzfi2cd.jpg",
+   "phone": "covers/chop-boss-mxzfi2cd-phone.webp",
+   "video": null,
+   "phoneVideo": "covers/chop-boss-mxzfi2cd-phone.mp4"
+  },
+  {
    "slug": "wreck-road",
    "title": "Wreck Road",
    "desc": {
@@ -233,37 +264,6 @@
    "phone": "covers/turret-toss-my1hzz06-phone.webp",
    "video": null,
    "phoneVideo": "covers/turret-toss-my1hzz06-phone.mp4"
-  },
-  {
-   "slug": "chop-boss",
-   "focus": 0.17,
-   "title": "Chop Boss",
-   "desc": {
-    "en": "Throw knives at a spinning target on a circus stage. Do not hit the blades already stuck in it, and make your way to the bosses.",
-    "uk": "Кидай ножі в мішень, що крутиться на цирковій сцені. Не влуч у клинки, які вже стирчать, і дійди до босів."
-   },
-   "color": "#c3382d",
-   "orient": "portrait",
-   "v": 1,
-   "tag": {
-    "en": "Knives on Stage",
-    "uk": "Ножі на сцені"
-   },
-   "how": {
-    "en": "Tap or click to throw a knife.",
-    "uk": "Натисни на екран, щоб кинути ніж."
-   },
-   "hidden": false,
-   "files": [
-    "index.html"
-   ],
-   "entry": "index.html",
-   "size": 97914,
-   "updated": "2026-12-23T00:14:37.183Z",
-   "cover": "covers/chop-boss-mxzfi2cd.jpg",
-   "phone": "covers/chop-boss-mxzfi2cd-phone.webp",
-   "video": null,
-   "phoneVideo": "covers/chop-boss-mxzfi2cd-phone.mp4"
   },
   {
    "slug": "runaway-tub",
@@ -481,6 +481,6 @@
    "phoneVideo": "covers/cosmic-merge-mxzfmyds-phone.mp4"
   }
  ],
- "stamp": 1798113885232,
+ "stamp": 1798113889633,
  "code": "my1i6pln"
 }
