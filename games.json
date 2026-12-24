@@ -10,6 +10,28 @@
  },
  "games": [
   {
+   "slug": "turret-toss",
+   "title": "Turret Toss",
+   "desc": {},
+   "color": "#3f90a5",
+   "orient": "portrait",
+   "v": 1,
+   "tag": {},
+   "how": {},
+   "hidden": false,
+   "files": [
+    "index.html"
+   ],
+   "entry": "index.html",
+   "size": 83731,
+   "updated": "2026-12-24T10:14:08.892Z",
+   "focus": 0.25,
+   "cover": "covers/turret-toss-my1emosc.jpg",
+   "phone": "covers/turret-toss-my1emosc-phone.webp",
+   "video": null,
+   "phoneVideo": "covers/turret-toss-my1emosc-phone.mp4"
+  },
+  {
    "slug": "my-little-greenhouse",
    "title": "My Little Greenhouse",
    "desc": {
@@ -308,6 +330,6 @@
    "phoneVideo": "covers/cosmic-merge-mxzfmyds-phone.mp4"
   }
  ],
- "stamp": 1798026579808,
+ "stamp": 1798107253115,
  "code": "my02lo4g"
 }
