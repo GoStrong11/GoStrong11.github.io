@@ -18,12 +18,15 @@ export class GitHub {
 
   async call(method, path, body) {
     let r;
-    try {
+    for (let tries = 0; !r; tries++) try { // обрыв связи — не повод бросать всю загрузку: пробуем ещё пару раз
       r = await fetch(API + path, {
         method, cache: 'no-store', body: body && JSON.stringify(body),
         headers: { Authorization: 'Bearer ' + this.token, Accept: 'application/vnd.github+json', ...(body && { 'Content-Type': 'application/json' }) },
       });
-    } catch { throw new Error('Нет связи с GitHub. Проверь интернет и попробуй ещё раз.'); }
+    } catch {
+      if (tries > 2) throw new Error('Нет связи с GitHub. Проверь интернет и попробуй ещё раз.');
+      await new Promise(ok => setTimeout(ok, 700 * (tries + 1)));
+    }
     if (r.ok) return r.status === 204 ? null : r.json();
     const msg = (await r.json().catch(() => ({}))).message || '';
     const e = new Error(

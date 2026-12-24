@@ -24,7 +24,7 @@ export function qr(text) {
   let v = 1;
   const room = v => raw(v) - ECC[v - 1] * BLOCKS[v - 1];
   while (v <= 10 && bytes.length > room(v) - (v < 10 ? 2 : 3)) v++;
-  if (v > 10) throw new Error('Слишком длинная ссылка для QR-кода');
+  if (v > 10) throw new Error('Link is too long for a QR code');
   const bits = [], put = (x, n) => { while (n--) bits.push(x >> n & 1); };
   put(4, 4); put(bytes.length, v < 10 ? 8 : 16); bytes.forEach(b => put(b, 8));
   const total = room(v) * 8;

@@ -78,13 +78,21 @@ a:hover > .logo .stick { animation: wiggle .55s ease-in-out; }
 .cta .play { min-height: 64px; padding: 0 44px 0 38px; font-size: 21px; font-weight: 800; }
 .cta .btn:not(.play) { min-height: 64px; }
 .cta .round { width: 64px; }
-.light { margin-top: 18px; font-size: 16px; color: #c9c5d6; }
+/* статистика игры: запуски, часы, вес */
+.nums { display: flex; flex-wrap: wrap; gap: 10px clamp(24px, 3vw, 52px); margin-top: clamp(16px, 2.6vh, 28px); }
+.nums > div { display: flex; flex-direction: column-reverse; }
+.nums dt { font-size: 16px; line-height: 1.3; color: #d3d0de; }
+.nums dd { font-weight: 900; font-size: clamp(30px, 2.7vw, 46px); line-height: 1.05; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+.nums .on dd { animation: soft .4s; }
+.info .nums { margin-top: 0; }
 #copy > :not(h1) { animation: soft .6s .15s backwards; }
 @keyframes soft { from { opacity: 0; transform: translateY(14px); } }
 
 /* полка с играми на первом экране */
 #rail { display: flex; gap: 10px; padding: 8px 4px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 #rail::-webkit-scrollbar { display: none; }
+/* много игр: полка не шире 40% экрана и листается сама, края тают */
+@media (min-aspect-ratio: 1/1) { #rail { max-width: 40vw; padding-inline: 26px; mask: linear-gradient(90deg, #0000, #000 26px calc(100% - 26px), #0000); } }
 .thumb { position: relative; flex: none; width: 62px; height: 92px; border-radius: 16px; overflow: hidden; background: color-mix(in srgb, var(--c), #0a0a0f 40%); opacity: .72; transition: opacity .25s, transform .3s cubic-bezier(.2, .8, .3, 1), width .4s cubic-bezier(.2, .8, .3, 1); }
 .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .thumb:hover { opacity: 1; transform: translateY(-5px); }
@@ -100,13 +108,19 @@ h2 { font-weight: 900; font-size: clamp(38px, 5.4vw, 84px); line-height: 1; lett
 .grid { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: clamp(12px, 1.5vw, 24px); perspective: 1600px; }
 .tile { position: relative; display: block; aspect-ratio: 5 / 8; border-radius: 30px; overflow: hidden; background: linear-gradient(160deg, var(--c), color-mix(in srgb, var(--c), #0a0a0f 75%)); isolation: isolate; transform: rotateX(var(--rx, 0)) rotateY(var(--ry, 0)); transition: transform .25s ease-out, box-shadow .35s; }
 .tile:hover, .tile:focus-visible { box-shadow: 0 30px 90px -10px color-mix(in srgb, var(--c), #0000 30%); }
-.tile::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(#0000 52%, #07060be0 94%); }
+.tile::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(#0000 42%, #07060be8 92%); }
 .tile::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; padding: 2px; background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), #fff, #ffffff30 55%); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); opacity: .4; transition: opacity .3s; pointer-events: none; }
 .tile:hover::after { opacity: 1; }
 .tile .clip img, .tile .clip video { transition: opacity .3s, scale .7s cubic-bezier(.2, .8, .3, 1); }
 .tile:hover .clip > * { scale: 1.06; }
 .cap { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 0 clamp(14px, 1.7vw, 26px) clamp(15px, 1.7vw, 26px); display: grid; gap: 6px; font-size: clamp(15px, 1.2vw, 18px); line-height: 1.2; color: #ffffffd6; }
 .cap b { font-weight: 900; font-size: clamp(21px, 2.3vw, 36px); line-height: .95; letter-spacing: -.035em; text-transform: uppercase; color: #fff; }
+/* кнопка на плитке: сразу видно, что в игру можно играть */
+.go { justify-self: start; display: inline-flex; align-items: center; gap: 9px; margin-top: 6px; padding: 0 18px 0 16px; height: 42px; border-radius: 99px; background: var(--hot); color: #fff; font-weight: 800; font-size: 17px; white-space: nowrap; box-shadow: 0 8px 26px #f8345a59; transition: background .2s, transform .2s; }
+.go::before { content: ""; border-left: 11px solid #fff; border-block: 7px solid #0000; }
+.tile:hover .go { background: #ff4b6d; transform: scale(1.05); }
+.runs { position: absolute; top: 12px; right: 12px; z-index: 2; padding: 5px 12px; border-radius: 99px; background: #0a0a0fb8; font-weight: 600; font-size: 14px; line-height: 1.4; animation: dim .4s; }
+.bare .runs { top: auto; bottom: 14px; }
 .bare .cap { bottom: auto; top: 0; padding-top: 1.2em; }
 .bare .cap b { font-size: clamp(30px, 3.6vw, 56px); }
 .ask { display: grid; align-content: space-between; padding: clamp(18px, 2vw, 30px); background: linear-gradient(150deg, #ff3d5e, #8a2bff 48%, #2f6bff); }
@@ -170,7 +184,7 @@ h2 { font-weight: 900; font-size: clamp(38px, 5.4vw, 84px); line-height: 1; lett
 .panel .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .panel .two .btn { padding: 0 12px; font-size: 16px; min-height: 54px; }
 .panel .two .btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
-/* узкий телефон: значок над словом, иначе длинные украинские и русские слова на него налезают */
+/* узкий телефон: значок над словом, иначе длинные украинские слова на него налезают */
 @media (max-width: 400px), (max-height: 480px) { .panel .two .btn { flex-direction: column; gap: 5px; padding: 10px 6px; min-height: 68px; border-radius: 24px; font-size: 15px; } .panel .btn.hot { font-size: 19px; padding: 0 16px; } }
 .panel .more { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 10px; }
 .panel .more a { display: grid; gap: 7px; font-size: 14px; font-weight: 600; line-height: 1.15; text-align: center; }
@@ -215,12 +229,12 @@ h2 { font-weight: 900; font-size: clamp(38px, 5.4vw, 84px); line-height: 1; lett
   #hero { grid-template-columns: minmax(0, 1fr); align-content: end; gap: 18px; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
   #hero::after { height: 68%; background: linear-gradient(#0a0a0f00, #0a0a0f73 36%, #0a0a0fe6 66%, var(--bg) 92%); mask: none; }
   #copy { max-width: none; }
-  .lead, .light { display: none; }
+  .lead { display: none; }
   #rail { margin: 0 calc(var(--side) * -1); padding: 4px var(--side); max-width: none; }
 }
 @media (min-width: 700px) and (max-aspect-ratio: 1/1) { .lead { display: block; } }
 /* телефон на боку */
-@media (max-height: 520px) and (min-aspect-ratio: 1/1) { #hero { min-height: 0; padding-bottom: 14px; } .lead, .light { display: none; } .thumb { width: 44px; height: 62px; border-radius: 12px; } .thumb[aria-current=true] { width: 58px; } .cta .play, .cta .btn:not(.play) { min-height: 50px; } .cta .round { width: 50px; } #rail { max-width: 40vw; } }
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) { #hero { min-height: 0; padding-bottom: 14px; } .lead, #copy .nums { display: none; } .thumb { width: 44px; height: 62px; border-radius: 12px; } .thumb[aria-current=true] { width: 58px; } .cta .play, .cta .btn:not(.play) { min-height: 50px; } .cta .round { width: 50px; } #rail { max-width: 40vw; } }
 @media (max-width: 560px) {
   body { font-size: 17px; }
   #nav, .bar { padding-block: 10px; min-height: 64px; }
@@ -230,11 +244,12 @@ h2 { font-weight: 900; font-size: clamp(38px, 5.4vw, 84px); line-height: 1; lett
   .langs button { min-width: 38px; font-size: 14px; }
   .back { min-height: 44px; min-width: 44px; padding: 0 11px; margin-right: 10px; font-size: 0; gap: 0; }
   .tag { margin-top: 12px; }
+  .nums { gap: 8px 24px; margin-top: 12px; } .nums dd { font-size: 25px; } .nums dt { font-size: 14px; }
   .cta { margin-top: 16px; flex-wrap: nowrap; }
   .cta .play { flex: 1; min-height: 60px; }
   .cta .btn:not(.play) { min-height: 60px; } .cta .round { width: 60px; }
   .thumb { width: 50px; height: 70px; border-radius: 14px; } .thumb[aria-current=true] { width: 66px; }
-  .tile { border-radius: 22px; }
+  .tile { border-radius: 22px; } .cap > span:not(.go) { display: none; } .go { margin-top: 4px; } .runs { top: 9px; right: 9px; }
   .game main { padding: 0 0 30px; }
   .stage { height: 74svh !important; min-height: 380px; border-radius: 0; box-shadow: none; }
   .cover::before { background: linear-gradient(#07060b20 50%, #07060bd0); }

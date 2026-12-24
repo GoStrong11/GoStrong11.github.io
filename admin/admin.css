@@ -51,6 +51,11 @@ summary { font-weight: 600; cursor: pointer; }
 .games { list-style: none; margin: 28px 0; padding: 0; display: grid; gap: 12px; }
 .games li { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 12px 18px 12px 12px; border-radius: 26px; background: #15141dcc; box-shadow: inset 0 0 0 1px var(--line); }
 .games img, .noimg { width: 136px; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 17px; background: var(--c); flex: none; }
+.arrows { display: grid; gap: 6px; flex: none; }
+.admin .arrow { width: 52px; min-height: 42px; padding: 0; border-radius: 14px; font-size: 16px; touch-action: manipulation; }
+.admin .arrow:hover { transform: none; background: var(--hot); }
+.games li:first-child .arrow:first-child, .games li:last-child .arrow:last-child { opacity: .25; pointer-events: none; }
+.note.order { position: sticky; top: 10px; z-index: 3; width: fit-content; margin-top: 16px; padding: 10px 18px; border-radius: 14px; background: #201e2b; }
 .what { flex: 1 1 180px; display: grid; }
 .what b { font-weight: 800; font-size: 23px; line-height: 1.2; letter-spacing: -.02em; }
 

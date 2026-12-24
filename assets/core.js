@@ -1,5 +1,6 @@
 // Общее для всех страниц: данные, язык, логотип, плитка игры.
 import { qrSvg } from './qr.js';
+import { plays, minutes } from './stats.js';
 
 export const ROOT = new URL('../', import.meta.url);
 
@@ -11,6 +12,7 @@ const T = {
     updated: 'updated', version: 'Version', gone: 'This game was not found', fail: 'Could not load the games. Refresh the page', kb: 'KB', mb: 'MB',
     leave: 'Back to the site', resume: 'Keep playing', about: 'About the game', window: 'Exit full screen', loading: 'Loading',
     onPhone: 'Play on phone', scan: 'Point your phone camera at the code', copyLink: 'Copy link', close: 'Close', menu: 'Game menu',
+    whole: 'the whole game', runs: { one: 'play', other: 'plays' }, hours: { one: 'hour played', other: 'hours played' },
     msg: (g, v, d) => `Feedback on ${g} (version ${v})\n${d}\n\n`,
   },
   uk: {
@@ -20,16 +22,8 @@ const T = {
     updated: 'оновлено', version: 'Версія', gone: 'Цю гру не знайдено', fail: 'Не вдалося завантажити ігри. Онови сторінку', kb: 'КБ', mb: 'МБ',
     leave: 'Повернутися на сайт', resume: 'Грати далі', about: 'Про гру', window: 'Вийти з повного екрана', loading: 'Завантаження',
     onPhone: 'Грати на телефоні', scan: 'Наведи камеру телефона на код', copyLink: 'Скопіювати посилання', close: 'Закрити', menu: 'Меню гри',
+    whole: 'важить уся гра', runs: { one: 'запуск', few: 'запуски', other: 'запусків' }, hours: { one: 'година гри', few: 'години гри', many: 'годин гри', other: 'години гри' },
     msg: (g, v, d) => `Відгук про гру ${g} (версія ${v})\n${d}\n\n`,
-  },
-  ru: {
-    play: 'Играть', all: 'Все игры', games: 'Игры', light: s => `Ничего не надо устанавливать. Вся игра весит ${s}`, idea: 'Есть идея для игры?',
-    empty: 'Игры скоро появятся', share: 'Поделиться', copied: 'Ссылка скопирована', full: 'На весь экран',
-    exit: 'Выйти', restart: 'Заново', feedback: 'Написать отзыв', write: 'Написать нам', how: 'Управление', more: 'Ещё игры',
-    updated: 'обновлена', version: 'Версия', gone: 'Эта игра не нашлась', fail: 'Не получилось загрузить игры. Обнови страницу', kb: 'КБ', mb: 'МБ',
-    leave: 'Вернуться на сайт', resume: 'Играть дальше', about: 'Об игре', window: 'Выйти из полного экрана', loading: 'Загрузка',
-    onPhone: 'Играть на телефоне', scan: 'Наведи камеру телефона на код', copyLink: 'Скопировать ссылку', close: 'Закрыть', menu: 'Меню игры',
-    msg: (g, v, d) => `Отзыв об игре ${g} (версия ${v})\n${d}\n\n`,
   },
 };
 const store = {
@@ -41,9 +35,9 @@ const store = {
 export const lang = store.get('site_lang') in T ? store.get('site_lang') : 'en';
 export const t = T[lang];
 
-/** Кнопки EN / UA / RU. */
+/** Кнопки EN / UA. */
 export function langButtons() {
-  return el('div.langs', { role: 'group', 'aria-label': 'Language' }, [['en', 'EN', 'English'], ['uk', 'UA', 'Українська'], ['ru', 'RU', 'Русский']].map(([id, label, full]) =>
+  return el('div.langs', { role: 'group', 'aria-label': 'Language' }, [['en', 'EN', 'English'], ['uk', 'UA', 'Українська']].map(([id, label, full]) =>
     el('button', { type: 'button', title: full, 'aria-label': full, 'aria-pressed': String(id === lang), onclick: () => { store.set('site_lang', id); location.reload(); } }, label)));
 }
 /** Создать элемент: el('a.tile', {href}, ...дети). Текст всегда вставляется как текст, не как разметка. */
@@ -70,7 +64,7 @@ export async function loadData() {
 
 export const url = p => new URL(p, ROOT).href;
 /** Текст на языке посетителя, а если перевода нет, то на английском или любом другом. */
-export const text = (o, k) => { const v = o[k] || {}; return v[lang] || v.en || v.ru || v.uk || ''; };
+export const text = (o, k) => { const v = o[k] || {}; return v[lang] || v.en || v.uk || ''; };
 
 /** Чёрный или белый текст поверх цвета. */
 export function inkOn(hex) {
@@ -151,10 +145,33 @@ export function clip(img, video, eager) {
   return box;
 }
 
+/** Число для глаз: 950, 1 234, 12,3 тыс. */
+const big = n => new Intl.NumberFormat(lang, n >= 10000 ? { notation: 'compact', maximumFractionDigits: 1 } : { maximumFractionDigits: n < 10 ? 1 : 0 }).format(n);
+const word = (forms, n) => forms[n >= 10000 ? 'many' : new Intl.PluralRules(lang).select(n)] || forms.other;
+const inHours = min => { const h = min / 60; return h < 10 ? Math.ceil(h * 10) / 10 : Math.round(h); };
+
+/** Статистика игры: вес, запуски и часы. Она общая, её видят все. Числа приходят чуть позже, место под них занято сразу. */
+export function nums(g) {
+  const kb = weight(g.size), item = (v, label) => el('div', {}, el('dt', {}, label), el('dd', {}, v));
+  const runs = item('\u00a0', t.runs.other), hours = item('\u00a0', t.hours.other), box = el('dl.nums', {}, runs, hours, kb && item(kb.join(' '), t.whole));
+  const fill = (n, forms, ask, turn = x => x) => ask(g.slug).then(v => {
+    if (v == null) return n.remove(); // счётчик закрыт блокировщиком или не отвечает
+    n.firstChild.textContent = word(forms, turn(v)); n.lastChild.textContent = big(turn(v)); n.classList.add('on');
+  });
+  fill(runs, t.runs, plays); fill(hours, t.hours, minutes, inHours);
+  return box;
+}
+
+/** Плитки спрашивают число запусков, только когда до них долистали. */
+const seen = 'IntersectionObserver' in window && new IntersectionObserver(list => {
+  for (const { isIntersecting, target } of list) if (isIntersecting) { seen.unobserve(target); plays(target.dataset.slug).then(v => { if (v) target.append(el('span.runs', {}, `${big(v)} ${word(t.runs, v)}`)); }); }
+}, { rootMargin: '200px' });
+
 /** Афиша игры для сетки. Если картинки ещё нет, вместо неё крупно стоит название на цвете игры. */
 export function tile(g) {
   const art = g.phone || g.cover, pic = clip(art, g.phone ? g.phoneVideo : g.video), tag = text(g, 'tag');
-  const a = el('a.tile' + (art ? '' : '.bare'), { href: url(g.slug + '/'), 'data-slug': g.slug, style: { '--c': g.color } }, pic, el('span.cap', {}, el('b', {}, g.title), tag && el('span', {}, tag)));
+  const a = el('a.tile' + (art ? '' : '.bare'), { href: url(g.slug + '/'), 'data-slug': g.slug, style: { '--c': g.color } }, pic, el('span.cap', {}, el('b', {}, g.title), tag && el('span', {}, tag), el('span.go', {}, t.play)));
+  if (seen) seen.observe(a);
   if (touch) return a; // на телефоне в сетке только картинки: видео съели бы трафик
   a.addEventListener('pointerenter', pic.play); a.addEventListener('focus', pic.play); a.addEventListener('blur', pic.stop);
   a.addEventListener('pointerleave', () => { pic.stop(); a.style.removeProperty('--rx'); a.style.removeProperty('--ry'); });

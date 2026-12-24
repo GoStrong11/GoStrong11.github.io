@@ -5,20 +5,19 @@ import { readFiles, slugify } from './files.js';
 import { Preview, fromImage } from './capture.js';
 
 const KEY_URL = 'https://github.com/settings/tokens/new?scopes=public_repo&description=' + encodeURIComponent('Сайт с играми');
-const CORE = ['index.html', '404.html', 'README.md', 'assets/site.css', 'assets/core.js', 'assets/bg.js', 'assets/home.js', 'assets/play.js', 'assets/fx.js', 'assets/qr.js', 'assets/icon.svg',
+const CORE = ['index.html', '404.html', 'README.md', 'assets/site.css', 'assets/core.js', 'assets/bg.js', 'assets/home.js', 'assets/play.js', 'assets/fx.js', 'assets/qr.js', 'assets/stats.js', 'assets/icon.svg',
   'admin/index.html', 'admin/admin.css', 'admin/admin.js', 'admin/gh.js', 'admin/files.js', 'admin/capture.js', 'admin/mp4.js'];
 const RESERVED = new Set(['assets', 'admin', 'games', 'covers']);
 const ART = ['cover', 'phone', 'video', 'phoneVideo'];
-const LANGS = [['en', 'английский'], ['uk', 'украинский'], ['ru', 'русский']];
+const LANGS = [['en', 'английский'], ['uk', 'украинский']];
 const ABOUT = {
   en: 'We make games that open right in the browser. Graphics, light, sound and music are written in code, so a whole game weighs less than a single photo.',
   uk: 'Ми робимо ігри, які відкриваються просто в браузері. Графіка, світло, звук і музика в них написані кодом, тому ціла гра важить менше за одну фотографію.',
-  ru: 'Мы делаем игры, которые открываются прямо в браузере. Графика, свет, звук и музыка в них написаны кодом, поэтому целая игра весит меньше одной фотографии.',
 };
 const EXT = { 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/png': 'png', 'video/mp4': 'mp4', 'video/webm': 'webm' };
 /** Когда снята обложка: время записано в имени файла. */
 const shotAt = g => parseInt(g.cover?.match(/-([0-9a-z]+)\.\w+$/)?.[1] || '0', 36);
-const main_ = v => v?.en || v?.ru || v?.uk || '';
+const main_ = v => v?.en || v?.uk || '';
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 
 const app = document.querySelector('#app');
@@ -31,7 +30,7 @@ const mb = n => n > 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' М�
 const local = async p => { const r = await fetch('../' + p, { cache: 'no-store' }); if (!r.ok) throw new Error('Не нашёл файл ' + p); return r.blob(); };
 const field = (label, input, hint) => el('label.field', {}, el('span', {}, label), input, hint && el('small', {}, hint));
 
-/** Одно поле на трёх языках. Пустой перевод сайт заменит английским. */
+/** Одно поле на двух языках. Пустой перевод сайт заменит английским. */
 function texts(id, value = {}, rows = 1) {
   const inputs = LANGS.map(([k, name]) => el(rows > 1 ? 'textarea' : 'input', { id: id + k, value: value?.[k] || '', rows: rows > 1 ? rows : null, 'aria-label': name }));
   const box = el('div.tri', {}, LANGS.map(([k], i) => el('label', {}, el('b', {}, k === 'uk' ? 'UA' : k.toUpperCase()), inputs[i])));
@@ -111,18 +110,51 @@ async function load(read) {
   return now;
 }
 
+/** Оставляет в текстах сайта только его языки. Остальные при любой записи уходят и из games.json. */
+function speak(d) {
+  const keep = LANGS.map(l => l[0]);
+  for (const box of [d.site.about, ...d.games.flatMap(g => [g.tag, g.desc, g.how])]) for (const k of Object.keys(box || {})) if (!keep.includes(k)) delete box[k];
+  return d;
+}
+
+/** Записи на сайт идут по одной: следующая ждёт предыдущую. */
+let line = Promise.resolve();
+const inLine = fn => (...a) => { const p = line.then(() => fn(...a)); line = p.catch(() => { }); return p; };
+
+/* Порядок игр. На экране меняется сразу, на сайт уходит одной записью, когда перестали нажимать. order — нужный порядок, который ещё не записан */
+let order = null, orderTimer, orderNote;
+const inOrder = games => {
+  if (!order) return games;
+  const at = g => order.indexOf(g.slug);
+  return [...games.filter(g => at(g) < 0), ...games.filter(g => at(g) >= 0).sort((a, b) => at(a) - at(b))];
+};
+const orderSay = (msg, cls = '') => { if (orderNote) { orderNote.className = 'note order ' + cls; orderNote.textContent = msg; } };
+async function saveOrder() {
+  const want = order;
+  if (!want) return;
+  try {
+    await publish('Порядок игр', [], () => { }, () => { });
+    if (order === want) { order = null; orderSay('Порядок сохранён. На сайте он поменяется примерно через минуту.', 'good'); }
+  } catch (e) { console.error(e); orderSay(`Порядок пока не сохранился. ${e.message}`, 'bad'); }
+}
+function setOrder() {
+  order = data.games.map(g => g.slug); orderSay('Сохраняю порядок…');
+  clearTimeout(orderTimer); orderTimer = setTimeout(saveOrder, 800);
+}
+addEventListener('beforeunload', e => { if (order) e.preventDefault(); }); // порядок ещё не записан
+
 /** files — тяжёлые файлы. change меняет data прямо перед записью и возвращает { puts, drop }, если нужны ещё страницы или удаление. */
-async function publish(message, files, change, say) {
+const publish = inLine(async (message, files, change, say) => {
   say('Готовлю файлы…');
   await load(p => gh.read(p));
   await gh.commit(message, files, async read => {
-    data = await load(read);
+    data = speak(await load(read)); data.games = inOrder(data.games);
     const { puts = [], drop = [] } = change() || {};
     data.stamp = Date.now();
     return { puts: [...puts, { path: 'index.html', data: homePage(await read('index.html')) }, { path: 'games.json', data: JSON.stringify(data, null, 1) }], drop };
   }, p => say(`Загружаю… ${Math.round(p * 100)}%`));
   return data.stamp;
-}
+});
 
 /** Экран «готово»: ссылка сразу, статус обновляется, когда сайт пересоберётся. */
 function done(title, link, stamp) {
@@ -213,10 +245,10 @@ const choose = (g, m) => new Promise(ok => {
   document.body.append(box); box.showModal();
 });
 
-/** Обновление сайта из папки на компьютере: код и обложки, если здесь они сняты позже. Пустые описания берёт отсюда же. Сами игры и настройки не трогает. */
+/** Обновление сайта из папки на компьютере: код, а ещё игры и обложки, если здесь они новее. Пустые описания берёт отсюда же. Остальные игры и настройки не трогает. */
 async function pushDesign(say, picked = new Map()) {
   say('Готовлю файлы…');
-  data = JSON.parse(await gh.read('games.json'));
+  data = speak(JSON.parse(await gh.read('games.json'))); data.games = inOrder(data.games);
   const seen = data.stamp, have = new Set((await gh.files((await gh.tip()).base)).map(f => f.path));
   data.stamp = Date.now(); data.code = data.stamp.toString(36);
   const mine = JSON.parse(await (await local('games.json')).text()).games, art = [], drop = [];
@@ -225,6 +257,11 @@ async function pushDesign(say, picked = new Map()) {
     const m = mine.find(x => x.slug === g.slug), key = g.slug + g.cover;
     if (!m) continue;
     for (const k of ['tag', 'desc', 'how']) if (!main_(g[k]) && main_(m[k])) g[k] = m[k];
+    if (m.updated > g.updated) { // сама игра на компьютере новее, чем на сайте
+      for (const f of m.files) art.push({ path: `games/${g.slug}/${f}`, data: await local(`games/${g.slug}/${f}`) });
+      drop.push(`games/${g.slug}/`);
+      Object.assign(g, { files: m.files, entry: m.entry, size: m.size, updated: m.updated, v: (g.v || 0) + 1 });
+    }
     const at = shotAt(m), other = at && at < shotAt(g) && g.asked !== at; // на сайте обложка новее: спрашиваем один раз и запоминаем ответ
     if (other) g.asked = at;
     if (other && !picked.has(key)) picked.set(key, await choose(g, m));
@@ -273,19 +310,31 @@ function dropzone(onFiles, label, small) {
 function main() {
   const note = el('p.note');
   const act = (label, title, fn, cls = '') => job(el('button.btn' + cls, { type: 'button', title }, label), note, fn);
-  const rows = data.games.map((g, i) => el('li', { style: { '--c': g.color } },
+  const label = (g, i) => `Версия ${g.v}` + (g.hidden ? ', видна только по ссылке' : '') + (i === 0 && !g.hidden ? ', главная на сайте' : '');
+  /** Меняет местами с соседом. Двигаем соседа, а не саму строку: так кнопка остаётся нажатой и под курсором. */
+  const shift = (li, g, d) => {
+    const near = d < 0 ? li.previousElementSibling : li.nextElementSibling;
+    if (!near) return;
+    const was = [li, near].map(n => n.getBoundingClientRect().top);
+    li[d < 0 ? 'after' : 'before'](near);
+    const i = data.games.findIndex(x => x.slug === g.slug); data.games.splice(i + d, 0, ...data.games.splice(i, 1));
+    scrollBy({ top: li.getBoundingClientRect().top - was[0], behavior: 'instant' });
+    [li, near].forEach((n, k) => n.animate([{ transform: `translateY(${was[k] - n.getBoundingClientRect().top}px)` }, { transform: 'none' }], { duration: 160, easing: 'ease-out' }));
+    rows.forEach(r => { const k = data.games.findIndex(x => x.slug === r.dataset.slug); r.querySelector('.what small').textContent = label(data.games[k], k); });
+    setOrder();
+  };
+  const arrow = (g, d, name, sign) => el('button.btn.arrow', { type: 'button', title: name, 'aria-label': `${name}: ${g.title}`, onclick: e => shift(e.currentTarget.closest('li'), g, d) }, sign);
+  const rows = data.games.map((g, i) => el('li', { 'data-slug': g.slug, style: { '--c': g.color } },
+    el('div.arrows', {}, arrow(g, -1, 'Выше', '▲'), arrow(g, 1, 'Ниже', '▼')),
     g.cover ? el('img', { src: gh.live + g.cover, alt: '', loading: 'lazy' }) : el('span.noimg'),
-    el('div.what', {}, el('b', {}, g.title), el('small', {}, `Версия ${g.v}` + (g.hidden ? ', видна только по ссылке' : '') + (i === 0 && !g.hidden ? ', главная на сайте' : '')), !g.cover && el('small.miss', {}, 'Нет картинки. Нажми «Изменить» и сними обложку')),
+    el('div.what', {}, el('b', {}, g.title), el('small', {}, label(g, i)), !g.cover && el('small.miss', {}, 'Нет картинки. Нажми «Изменить» и сними обложку')),
     el('div.row', {},
       el('button.btn', { type: 'button', onclick: async () => { await copy(gh.live + g.slug + '/'); toast('Ссылка скопирована'); } }, 'Ссылка'),
-      el('button.btn', { type: 'button', onclick: () => editor(g) }, 'Изменить'),
-      i > 0 && act('Выше', 'Поднять на одно место', async say => {
-        await publish(`Порядок игр: ${g.title}`, [], () => { const k = data.games.findIndex(x => x.slug === g.slug); if (k > 0) data.games.splice(k - 1, 0, ...data.games.splice(k, 1)); }, say);
-        main(); toast('Порядок сохранён');
-      }))));
-  const design = LOCAL && act('Обновить сайт с этого компьютера', 'Заливает из папки дизайн, страницы и новые обложки. Игры и настройки не трогает', pushDesign);
+      el('button.btn', { type: 'button', onclick: () => editor(data.games.find(x => x.slug === g.slug) || g) }, 'Изменить'))));
+  orderNote = el('p.note.order', { role: 'status' });
+  const design = LOCAL && act('Обновить сайт с этого компьютера', 'Заливает из папки дизайн, страницы, новые обложки и игры, которые здесь новее. Остальное не трогает', inLine(pushDesign));
   show(head(), dropzone(p => editor(null, p), 'Перетащи сюда игру'),
-    note, el('ul.games', {}, rows), !rows.length && el('p', {}, 'Игр пока нет. Перетащи первую в поле выше.'), design && el('div.row', {}, design));
+    note, orderNote, el('ul.games', {}, rows), !rows.length && el('p', {}, 'Игр пока нет. Перетащи первую в поле выше.'), design && el('div.row', {}, design));
 }
 
 function settings() {
@@ -304,7 +353,7 @@ function settings() {
 
 function editor(g, pack) {
   const isNew = !g;
-  g = structuredClone(g || { slug: '', title: pack.title, desc: { [/[а-яё]/i.test(pack.desc) ? 'ru' : 'en']: pack.desc }, color: '#57405f', orient: 'portrait', v: 0 });
+  g = structuredClone(g || { slug: '', title: pack.title, desc: !/[а-яё]/i.test(pack.desc) ? { en: pack.desc } : /[іїєґ]/i.test(pack.desc) ? { uk: pack.desc } : {}, color: '#57405f', orient: 'portrait', v: 0 });
   let art = null, touched = false;
 
   const title = el('input', { id: 'gtitle', value: g.title, maxLength: 60 });

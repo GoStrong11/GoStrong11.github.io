@@ -4,20 +4,28 @@
   "contact": "@kobi_fw",
   "about": {
    "en": "We make games that open right in the browser. Graphics, light, sound and music are written in code, so a whole game weighs less than a single photo.",
-   "uk": "Ми робимо ігри, які відкриваються просто в браузері. Графіка, світло, звук і музика в них написані кодом, тому ціла гра важить менше за одну фотографію.",
-   "ru": "Мы делаем игры, которые открываются прямо в браузере. Графика, свет, звук и музыка в них написаны кодом, поэтому целая игра весит меньше одной фотографии."
+   "uk": "Ми робимо ігри, які відкриваються просто в браузері. Графіка, світло, звук і музика в них написані кодом, тому ціла гра важить менше за одну фотографію."
   }
  },
  "games": [
   {
    "slug": "crepe-ahoy",
    "title": "Crepe Ahoy",
-   "desc": {},
-   "color": "#57405f",
+   "desc": {
+    "en": "Run a tiny crepe kiosk on the pier, where the hotplate spins like a record and the guests are bears, otters and foxes. Serve three perfect crepes in a row and Golden Hour begins.",
+    "uk": "Керуй маленьким кіоском із млинцями на пірсі, де плита крутиться, мов платівка, а в гості приходять ведмеді, видри й лисиці. Подай три ідеальні млинці поспіль, і почнеться Золота година."
+   },
+   "color": "#ff6a3d",
    "orient": "portrait",
    "v": 1,
-   "tag": {},
-   "how": {},
+   "tag": {
+    "en": "Flip crepes by the sea",
+    "uk": "Млинці біля самого моря"
+   },
+   "how": {
+    "en": "Hold and move from the middle to the edge to pour, tap to flip in time, then pick a topping and hold it over the crepe.",
+    "uk": "Тримай і веди від середини до краю, щоб налити тісто, торкнись, щоб вчасно перевернути, а потім обери начинку й тримай її над млинцем."
+   },
    "hidden": false,
    "files": [
     "OFL.txt",
@@ -33,17 +41,31 @@
    ],
    "entry": "crepe-ahoy.html",
    "size": 4323560,
-   "updated": "2026-12-24T10:29:26.952Z"
+   "updated": "2026-12-24T10:29:26.952Z",
+   "cover": "covers/crepe-ahoy-my1hzz01.jpg",
+   "phone": "covers/crepe-ahoy-my1hzz01-phone.webp",
+   "video": null,
+   "phoneVideo": "covers/crepe-ahoy-my1hzz01-phone.mp4",
+   "focus": 0.07
   },
   {
    "slug": "dawnhill",
    "title": "Dawnhill",
-   "desc": {},
-   "color": "#c6774b",
+   "desc": {
+    "en": "You are the night courier, racing a mountain bike full of letters downhill from sunset to dawn. Flips and clean landings keep your lamp bright, and when it fades the wolves come closer.",
+    "uk": "Ти нічний листоноша і мчиш на гірському велосипеді з повною сумкою листів від заходу сонця до світанку. Сальто й чисті приземлення живлять ліхтар, а щойно він тьмяніє, вовки підбираються ближче."
+   },
+   "color": "#2fd6a3",
    "orient": "portrait",
    "v": 1,
-   "tag": {},
-   "how": {},
+   "tag": {
+    "en": "Ride the night mail",
+    "uk": "Нічна пошта на велосипеді"
+   },
+   "how": {
+    "en": "Hold to pedal, let go to jump, then hold in the air to backflip.",
+    "uk": "Тримай, щоб крутити педалі, відпусти, щоб стрибнути, і тримай у повітрі, щоб зробити сальто."
+   },
    "hidden": false,
    "files": [
     "index.html"
@@ -51,21 +73,30 @@
    "entry": "index.html",
    "size": 89061,
    "updated": "2026-12-24T10:28:54.969Z",
-   "focus": 0.25,
-   "cover": "covers/dawnhill-my1f5ohk.jpg",
-   "phone": "covers/dawnhill-my1f5ohk-phone.webp",
+   "focus": 0.35,
+   "cover": "covers/dawnhill-my1hzz02.jpg",
+   "phone": "covers/dawnhill-my1hzz02-phone.webp",
    "video": null,
-   "phoneVideo": "covers/dawnhill-my1f5ohk-phone.mp4"
+   "phoneVideo": "covers/dawnhill-my1hzz02-phone.mp4"
   },
   {
    "slug": "wreck-road",
    "title": "Wreck Road",
-   "desc": {},
-   "color": "#57405f",
+   "desc": {
+    "en": "A tank column rolls down the road to your base. Build towers along the way and tap burning wrecks: the blast sets off everything next to it in a chain.",
+    "uk": "Дорогою до твоєї бази йде танкова колона. Став уздовж неї вежі й підривай підбиті машини: вибух піде ланцюжком по всіх сусідніх."
+   },
+   "color": "#f08a24",
    "orient": "portrait",
    "v": 1,
-   "tag": {},
-   "how": {},
+   "tag": {
+    "en": "Chain blasts, stop the column",
+    "uk": "Підривай танки ланцюжком"
+   },
+   "how": {
+    "en": "Tap a blue pad to build a tower, tap the tower to upgrade it. Tap a burning wreck to blow it up.",
+    "uk": "Натисни на блакитний майданчик, щоб поставити вежу, а на вежу, щоб її покращити. Натисни на підбиту машину, щоб підірвати її."
+   },
    "hidden": false,
    "files": [
     "index.html"
@@ -73,21 +104,30 @@
    "entry": "index.html",
    "size": 98109,
    "updated": "2026-12-24T10:18:44.072Z",
-   "focus": 0.25,
-   "cover": "covers/wreck-road-my1esl48.jpg",
-   "phone": "covers/wreck-road-my1esl48-phone.webp",
+   "focus": 0.56,
+   "cover": "covers/wreck-road-my1hzz04.jpg",
+   "phone": "covers/wreck-road-my1hzz04-phone.webp",
    "video": null,
-   "phoneVideo": "covers/wreck-road-my1esl48-phone.mp4"
+   "phoneVideo": "covers/wreck-road-my1hzz04-phone.mp4"
   },
   {
    "slug": "meow-row",
    "title": "Meow Row",
-   "desc": {},
-   "color": "#da7b2b",
+   "desc": {
+    "en": "A ginger cat hops across streets, canals and tracks, and lost kittens line up behind. Take the whole row home before the giant vacuum cleaner gets you.",
+    "uk": "Рудий кіт стрибає через вулиці, канали й рейки, а загублені кошенята шикуються за ним. Доведи всіх додому, доки вас не засмоктав величезний пилосос."
+   },
+   "color": "#19bfa6",
    "orient": "portrait",
    "v": 1,
-   "tag": {},
-   "how": {},
+   "tag": {
+    "en": "Lead the kittens home",
+    "uk": "Доведи кошенят додому"
+   },
+   "how": {
+    "en": "Tap to hop forward, slide left or right to hop sideways. Hold and let go for a long jump. On a computer: arrows or WASD.",
+    "uk": "Натисни, щоб стрибнути вперед, проведи вліво або вправо, щоб стрибнути вбік. Затримай і відпусти для довгого стрибка. На комп’ютері: стрілки або WASD."
+   },
    "hidden": false,
    "files": [
     "index.html"
@@ -95,21 +135,30 @@
    "entry": "index.html",
    "size": 76496,
    "updated": "2026-12-24T10:16:06.896Z",
-   "focus": 0.25,
-   "cover": "covers/meow-row-my1ep7u8.jpg",
-   "phone": "covers/meow-row-my1ep7u8-phone.webp",
+   "focus": 0.63,
+   "cover": "covers/meow-row-my1hzz05.jpg",
+   "phone": "covers/meow-row-my1hzz05-phone.webp",
    "video": null,
-   "phoneVideo": "covers/meow-row-my1ep7u8-phone.mp4"
+   "phoneVideo": "covers/meow-row-my1hzz05-phone.mp4"
   },
   {
    "slug": "kitesong",
    "title": "Kitesong",
-   "desc": {},
-   "color": "#d86349",
+   "desc": {
+    "en": "The wind has torn away the festival kites, and you ski down the mountains to catch them. Every kite and backflip makes your paper dragon longer, until it wakes up and carries you over the peaks.",
+    "uk": "Вітер зірвав святкових повітряних зміїв, і ти мчиш за ними на лижах униз горами. Кожен змій і кожне сальто подовжують твого паперового дракона, аж поки він прокинеться й понесе тебе над вершинами."
+   },
+   "color": "#ff5a36",
    "orient": "portrait",
    "v": 1,
-   "tag": {},
-   "how": {},
+   "tag": {
+    "en": "Ski with a paper dragon",
+    "uk": "На лижах із паперовим драконом"
+   },
+   "how": {
+    "en": "Tap to jump, hold in the air to backflip, and let go to land.",
+    "uk": "Торкнись, щоб стрибнути, тримай у повітрі, щоб зробити сальто, і відпусти, щоб приземлитися."
+   },
    "hidden": false,
    "files": [
     "index.html"
@@ -117,21 +166,30 @@
    "entry": "index.html",
    "size": 73521,
    "updated": "2026-12-24T10:14:57.374Z",
-   "focus": 0.25,
-   "cover": "covers/kitesong-my1enq72.jpg",
-   "phone": "covers/kitesong-my1enq72-phone.webp",
+   "focus": 0.38,
+   "cover": "covers/kitesong-my1hzz03.jpg",
+   "phone": "covers/kitesong-my1hzz03-phone.webp",
    "video": null,
-   "phoneVideo": "covers/kitesong-my1enq72-phone.mp4"
+   "phoneVideo": "covers/kitesong-my1hzz03-phone.mp4"
   },
   {
    "slug": "turret-toss",
    "title": "Turret Toss",
-   "desc": {},
-   "color": "#3f90a5",
+   "desc": {
+    "en": "A tank duel among stone islands, one lobbed shell at a time. Hit hard enough and the enemy turret flies into the sky: the higher it goes, the bigger the reward.",
+    "uk": "Танкова дуель серед кам’яних островів, де снаряди летять навісом. Підбитому ворогу відриває вежу, і вона злітає в небо: що вище, то більша нагорода."
+   },
+   "color": "#ff7a2b",
    "orient": "portrait",
    "v": 1,
-   "tag": {},
-   "how": {},
+   "tag": {
+    "en": "Send their turret flying",
+    "uk": "Відправ вежу ворога в небо"
+   },
+   "how": {
+    "en": "Hold to raise the barrel, slide sideways to turn it and let go to fire. A quick tap on the left or right half dodges.",
+    "uk": "Тримай, щоб підняти ствол, веди вбік, щоб повернути вежу, і відпусти, щоб вистрілити. Короткий дотик зліва або справа: ривок у той бік."
+   },
    "hidden": false,
    "files": [
     "index.html"
@@ -139,40 +197,37 @@
    "entry": "index.html",
    "size": 83731,
    "updated": "2026-12-24T10:14:08.892Z",
-   "focus": 0.25,
-   "cover": "covers/turret-toss-my1emosc.jpg",
-   "phone": "covers/turret-toss-my1emosc-phone.webp",
+   "focus": 0.47,
+   "cover": "covers/turret-toss-my1hzz06.jpg",
+   "phone": "covers/turret-toss-my1hzz06-phone.webp",
    "video": null,
-   "phoneVideo": "covers/turret-toss-my1emosc-phone.mp4"
+   "phoneVideo": "covers/turret-toss-my1hzz06-phone.mp4"
   },
   {
    "slug": "my-little-greenhouse",
    "title": "My Little Greenhouse",
    "desc": {
     "en": "A cosy farm shop. Pick tomatoes, load the train, serve shoppers, hire workers and send out trucks full of orders.",
-    "uk": "Затишна ферма з крамницею. Збирай помідори, вози їх потягом, продавай покупцям, наймай працівників і відправляй фури із замовленнями.",
-    "ru": "Уютная ферма с магазином. Собирай помидоры, вози их на поезде, продавай покупателям, нанимай работников и отправляй фуры с заказами."
+    "uk": "Затишна ферма з крамницею. Збирай помідори, вози їх потягом, продавай покупцям, наймай працівників і відправляй фури із замовленнями."
    },
    "color": "#6cc63c",
    "orient": "landscape",
-   "v": 1,
+   "v": 2,
    "tag": {
     "en": "Tomato Empire",
-    "uk": "Томатна імперія",
-    "ru": "Томатная империя"
+    "uk": "Томатна імперія"
    },
    "how": {
     "en": "Phone: drag a finger anywhere on the screen.\nComputer: WASD, arrows or mouse. E opens upgrades, Esc closes a window.",
-    "uk": "Телефон: веди пальцем у будь-якому місці екрана.\nКомп’ютер: WASD, стрілки або миша. E відкриває покращення, Esc закриває вікно.",
-    "ru": "Телефон: веди пальцем в любом месте экрана.\nКомпьютер: WASD, стрелки или мышь. E открывает улучшения, Esc закрывает окно."
+    "uk": "Телефон: веди пальцем у будь-якому місці екрана.\nКомп’ютер: WASD, стрілки або миша. E відкриває покращення, Esc закриває вікно."
    },
    "hidden": false,
    "files": [
     "index.html"
    ],
    "entry": "index.html",
-   "size": 497583,
-   "updated": "2026-12-23T00:13:58.795Z",
+   "size": 510312,
+   "updated": "2026-12-24T11:39:42.000Z",
    "cover": "covers/my-little-greenhouse-mxzfldum.jpg",
    "phone": null,
    "video": "covers/my-little-greenhouse-mxzfldum.mp4",
@@ -185,21 +240,18 @@
    "title": "Chop Boss",
    "desc": {
     "en": "Throw knives at a spinning target on a circus stage. Do not hit the blades already stuck in it, and make your way to the bosses.",
-    "uk": "Кидай ножі в мішень, що крутиться на цирковій сцені. Не влуч у клинки, які вже стирчать, і дійди до босів.",
-    "ru": "Метай ножи в крутящуюся мишень на цирковой сцене. Не попади по уже воткнутым клинкам и доберись до боссов."
+    "uk": "Кидай ножі в мішень, що крутиться на цирковій сцені. Не влуч у клинки, які вже стирчать, і дійди до босів."
    },
    "color": "#c3382d",
    "orient": "portrait",
    "v": 1,
    "tag": {
     "en": "Knives on Stage",
-    "uk": "Ножі на сцені",
-    "ru": "Ножи на сцене"
+    "uk": "Ножі на сцені"
    },
    "how": {
     "en": "Tap or click to throw a knife.",
-    "uk": "Натисни на екран, щоб кинути ніж.",
-    "ru": "Нажми на экран, чтобы бросить нож."
+    "uk": "Натисни на екран, щоб кинути ніж."
    },
    "hidden": false,
    "files": [
@@ -218,21 +270,18 @@
    "title": "Runaway Tub",
    "desc": {
     "en": "A copper tub breaks loose from a mountain spa and races down to the sea. Keep the water in, collect rubber ducks and smash the snowmen.",
-    "uk": "Мідна ванна зірвалася з гірського спа й мчить до самого моря. Не розхлюпай воду, збирай гумових качок і зноси сніговиків.",
-    "ru": "Медная ванна сорвалась из горного спа и мчится до самого моря. Не расплескай воду, собирай резиновых уток и сноси снеговиков."
+    "uk": "Мідна ванна зірвалася з гірського спа й мчить до самого моря. Не розхлюпай воду, збирай гумових качок і зноси сніговиків."
    },
    "color": "#2f86d8",
    "orient": "landscape",
    "v": 1,
    "tag": {
     "en": "A bathtub, a mountain, no brakes",
-    "uk": "Ванна, гора й жодних гальм",
-    "ru": "Ванна, гора и никаких тормозов"
+    "uk": "Ванна, гора й жодних гальм"
    },
    "how": {
     "en": "Hold to build up steam and let go in the green zone. Then steer left and right with a finger, a mouse or the arrows.",
-    "uk": "Тримай палець, щоб набрати пару, і відпусти в зеленій зоні. Далі керуй вліво та вправо пальцем, мишею або стрілками.",
-    "ru": "Держи палец, чтобы набрать пар, и отпусти в зелёной зоне. Дальше рули влево и вправо пальцем, мышью или стрелками."
+    "uk": "Тримай палець, щоб набрати пару, і відпусти в зеленій зоні. Далі керуй вліво та вправо пальцем, мишею або стрілками."
    },
    "hidden": false,
    "files": [
@@ -265,21 +314,18 @@
    "title": "SLICE GOAT",
    "desc": {
     "en": "Fruit flies up over a copper pot. Slice it in mid-air by the recipe, as evenly as you can, and throw a bite to the goat. A happy goat starts a fruit storm.",
-    "uk": "Над мідним казаном злітають фрукти. Ріж їх у повітрі за рецептом, якомога рівніше, і кидай шматочки козі. Щаслива коза влаштує фруктову бурю.",
-    "ru": "Над медным котлом взлетают фрукты. Режь их на лету по рецепту, как можно ровнее, и бросай кусочки козе. Довольная коза устроит фруктовую бурю."
+    "uk": "Над мідним казаном злітають фрукти. Ріж їх у повітрі за рецептом, якомога рівніше, і кидай шматочки козі. Щаслива коза влаштує фруктову бурю."
    },
    "color": "#1f9c6b",
    "orient": "landscape",
    "v": 1,
    "tag": {
     "en": "Cut fruit, feed the goat",
-    "uk": "Ріж фрукти, годуй козу",
-    "ru": "Режь фрукты, корми козу"
+    "uk": "Ріж фрукти, годуй козу"
    },
    "how": {
     "en": "Swipe across the fruit to cut it. Do not touch the wasp nests.",
-    "uk": "Проведи пальцем або мишею по фрукту, щоб розрізати його. Не чіпай осині гнізда.",
-    "ru": "Проведи пальцем или мышью по фрукту, чтобы разрезать его. Не трогай осиные гнёзда."
+    "uk": "Проведи пальцем або мишею по фрукту, щоб розрізати його. Не чіпай осині гнізда."
    },
    "hidden": false,
    "files": [
@@ -318,21 +364,18 @@
    "title": "Mighty Keep",
    "desc": {
     "en": "Call heroes onto the field, merge twins into stronger ones and stop the monsters before they reach the castle. Every fourth wave brings a boss.",
-    "uk": "Клич героїв на поле, з’єднуй однакових у сильніших і зупиняй монстрів, доки вони не дійшли до замку. Кожна четверта хвиля приводить боса.",
-    "ru": "Зови героев на поле, соединяй одинаковых в более сильных и останавливай монстров, пока они не дошли до замка. Каждая четвёртая волна приводит босса."
+    "uk": "Клич героїв на поле, з’єднуй однакових у сильніших і зупиняй монстрів, доки вони не дійшли до замку. Кожна четверта хвиля приводить боса."
    },
    "color": "#7fb93c",
    "orient": "portrait",
    "v": 1,
    "tag": {
     "en": "Merge heroes, hold the gate",
-    "uk": "Об’єднуй героїв, тримай ворота",
-    "ru": "Объединяй героев, держи ворота"
+    "uk": "Об’єднуй героїв, тримай ворота"
    },
    "how": {
     "en": "Tap the button to call a hero. Drag a hero onto its twin to merge them, or into the cannon to fire.",
-    "uk": "Натисни кнопку, щоб покликати героя. Перетягни героя на такого самого, щоб з’єднати їх, або в гармату, щоб вистрілити.",
-    "ru": "Нажми кнопку, чтобы позвать героя. Перетащи героя на такого же, чтобы соединить их, или в пушку, чтобы выстрелить."
+    "uk": "Натисни кнопку, щоб покликати героя. Перетягни героя на такого самого, щоб з’єднати їх, або в гармату, щоб вистрілити."
    },
    "hidden": false,
    "files": [
@@ -366,21 +409,18 @@
    "title": "Ghost Plate",
    "desc": {
     "en": "Tokyo at night. The police read your number plate, but only while you drive straight. Slide sideways, hide in the smoke and leave them behind.",
-    "uk": "Нічний Токіо. Поліція зчитує твій номер, але тільки коли ти їдеш прямо. Їдь боком, ховайся в диму й відривайся від погоні.",
-    "ru": "Ночной Токио. Полиция считывает твой номер, но только пока ты едешь прямо. Уходи в занос, прячься в дыму и отрывайся от погони."
+    "uk": "Нічний Токіо. Поліція зчитує твій номер, але тільки коли ти їдеш прямо. Їдь боком, ховайся в диму й відривайся від погоні."
    },
    "color": "#e0265f",
    "orient": "landscape",
    "v": 1,
    "tag": {
     "en": "Drift until they lose you",
-    "uk": "Дрифтуй, доки не загублять",
-    "ru": "Дрифтуй, пока не потеряют"
+    "uk": "Дрифтуй, доки не загублять"
    },
    "how": {
     "en": "Phone: move your finger left and right.\nComputer: mouse, arrows or A and D. The car accelerates by itself.",
-    "uk": "Телефон: веди пальцем вліво та вправо.\nКомп’ютер: миша, стрілки або A і D. Газ натискати не треба.",
-    "ru": "Телефон: веди пальцем влево и вправо.\nКомпьютер: мышь, стрелки или A и D. Газ нажимать не надо."
+    "uk": "Телефон: веди пальцем вліво та вправо.\nКомп’ютер: миша, стрілки або A і D. Газ натискати не треба."
    },
    "hidden": false,
    "files": [
@@ -415,21 +455,18 @@
    "title": "Cosmic Merge",
    "desc": {
     "en": "Drop planets into the jar and match the same ones to make new, bigger planets.",
-    "uk": "Кидай планети в банку та з’єднуй однакові, щоб виходили нові, більші.",
-    "ru": "Бросай планеты в банку и соединяй одинаковые, чтобы получались новые, крупнее."
+    "uk": "Кидай планети в банку та з’єднуй однакові, щоб виходили нові, більші."
    },
    "color": "#2496ae",
    "orient": "portrait",
    "v": 1,
    "tag": {
     "en": "Planet Drop",
-    "uk": "Падіння планет",
-    "ru": "Падение планет"
+    "uk": "Падіння планет"
    },
    "how": {
     "en": "Drag left or right and release to drop a planet.",
-    "uk": "Веди вліво або вправо і відпусти, щоб скинути планету.",
-    "ru": "Веди влево или вправо и отпусти, чтобы сбросить планету."
+    "uk": "Веди вліво або вправо і відпусти, щоб скинути планету."
    },
    "hidden": false,
    "files": [
@@ -444,6 +481,6 @@
    "phoneVideo": "covers/cosmic-merge-mxzfmyds-phone.mp4"
   }
  ],
- "stamp": 1798108172707,
- "code": "my02lo4g"
+ "stamp": 1798113221915,
+ "code": "my1i6pln"
 }

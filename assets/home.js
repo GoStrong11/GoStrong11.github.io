@@ -1,4 +1,4 @@
-import { el, loadData, logo, t, lang, langButtons, tile, clip, url, text, feedbackLink, weight, calm, touch, icon, phoneDialog, morph, share } from './core.js';
+import { el, loadData, logo, t, lang, langButtons, tile, clip, url, text, feedbackLink, nums, calm, touch, icon, phoneDialog, morph, share } from './core.js';
 import { background } from './bg.js';
 import { melt } from './fx.js';
 
@@ -72,14 +72,13 @@ function hero(list) {
   }
 
   function words(g) {
-    const tag = text(g, 'tag'), desc = text(g, 'desc'), kb = weight(g.size);
+    const tag = text(g, 'tag'), desc = text(g, 'desc');
     const h = el('h1', { 'aria-label': g.title }, lines(g.title.toUpperCase(), 11).map((s, i) => el('span.ln', { 'aria-hidden': 'true', style: { '--i': i } }, el('span', {}, s))));
     copy.style.setProperty('--p', 0);
-    copy.replaceChildren(...[h, tag && el('p.tag', {}, tag), desc && el('p.lead', {}, desc),
+    copy.replaceChildren(...[h, tag && el('p.tag', {}, tag), desc && el('p.lead', {}, desc), nums(g),
       el('div.cta', {}, el('a.btn.hot.play', { href: url(g.slug + '/') + (touch ? '' : '#play'), draggable: false }, t.play),
         !touch && el('button.btn', { type: 'button', onclick: () => phoneDialog(g) }, icon('phone'), t.onPhone),
-        el('button.btn.round', { type: 'button', 'aria-label': t.share, title: t.share, onclick: () => share(g) }, icon('share'))),
-      !touch && kb && el('p.light', {}, t.light(kb.join(' ')))].filter(Boolean));
+        el('button.btn.round', { type: 'button', 'aria-label': t.share, title: t.share, onclick: () => share(g) }, icon('share')))].filter(Boolean));
     fit();
   }
 

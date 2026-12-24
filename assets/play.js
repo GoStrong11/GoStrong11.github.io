@@ -1,5 +1,6 @@
 // Страница одной игры. Какая игра — написано в <body data-game="...">.
-import { el, loadData, logo, t, lang, langButtons, tile, clip, url, text, feedbackLink, gameFrame, touch, icon, phoneDialog, morph, share as send } from './core.js';
+import { el, loadData, logo, t, lang, langButtons, tile, clip, url, text, feedbackLink, gameFrame, touch, icon, phoneDialog, morph, nums, share as send } from './core.js';
+import { addPlay, clock } from './stats.js';
 import { background } from './bg.js';
 
 document.documentElement.lang = lang;
@@ -42,7 +43,10 @@ try {
   const cover = el('button.cover', { type: 'button', 'aria-label': `${t.play}: ${g.title}`, onclick: () => play() }, pic, el('span.btn.hot', {}, t.play));
   const fb = feedbackLink(site.contact, g), rest = games.filter(x => !x.hidden && x.slug !== g.slug).sort(() => Math.random() - .5).slice(0, 4);
 
-  let frame = null, extra = [], hold = null, sheet = null, pushed = false;
+  let frame = null, extra = [], hold = null, sheet = null, pushed = false, alive = 0;
+  // Время идёт, только пока в игру правда играют: вкладка открыта, меню закрыто и последние две минуты что-то нажимали
+  const stir = () => { alive = Date.now(); };
+  clock(g.slug, () => frame && !sheet && !document.hidden && Date.now() - alive < 120e3);
 
   /** На главную. Если пришли оттуда, возвращаемся на то же место страницы. */
   const leave = () => {
@@ -51,7 +55,7 @@ try {
   };
   const share = () => send(g);
   const full = () => { if (!frame) play(); stage.requestFullscreen?.().then(() => frame?.focus()).catch(() => { }); };
-  const again = () => { clear(); play(true); };
+  const again = () => { clear(); play(true, true); };
   const act = (name, label, fn, cls = '') => el('button.btn' + cls, { type: 'button', onclick: fn }, icon(name), label);
 
   /** Кнопка поверх игры. Её можно перетащить вверх или вниз, если она закрывает что-то в игре. */
@@ -90,8 +94,10 @@ try {
   }
 
   /** auto — игра открылась сама, без нажатия: тогда полный экран включится с первым касанием. */
-  function play(auto) {
+  function play(auto, same) {
     if (frame) return;
+    if (!same) addPlay(g.slug); // «Заново» новым запуском не считаем
+    stir();
     frame = gameFrame(g); frame.classList.add('wait');
     const f = frame, loader = el('div.loader', { role: 'progressbar', 'aria-label': t.loading }), b = knob();
     let grown = false; // браузер разрешает полный экран только в ответ на касание: пробуем, пока один раз не получится
@@ -105,6 +111,7 @@ try {
         const w = f.contentWindow;
         for (const k of ['pointerup', 'touchend']) w.addEventListener(k, grow, true);
         w.addEventListener('pointermove', b.wake, true); hold = pausable(w);
+        for (const k of ['pointerdown', 'pointermove', 'touchmove', 'keydown', 'wheel']) w.addEventListener(k, stir, { capture: true, passive: true });
       } catch { /* игра сама ушла на другой сайт */ }
     });
     stage.addEventListener('pointermove', b.wake);
@@ -121,10 +128,10 @@ try {
   addEventListener('popstate', () => { if (frame && pushed) stop(); });
 
   const tag = text(g, 'tag'), desc = text(g, 'desc'), how = text(g, 'how');
-  const day = new Date(g.updated).toLocaleDateString({ en: 'en-GB', uk: 'uk-UA', ru: 'ru-RU' }[lang], { day: 'numeric', month: 'long', year: 'numeric' });
+  const day = new Date(g.updated).toLocaleDateString({ en: 'en-GB', uk: 'uk-UA' }[lang], { day: 'numeric', month: 'long', year: 'numeric' });
   const info = el('section.info', {},
     el('h1', {}, g.title.toUpperCase()), tag && el('p.tag', {}, tag),
-    desc && el('p.desc', {}, desc),
+    desc && el('p.desc', {}, desc), nums(g),
     el('div.acts', {}, !touch && act('full', t.full, full), !touch && act('again', t.restart, again), !touch && act('phone', t.onPhone, () => phoneDialog(g)), act('share', t.share, share),
       fb && el('a.btn', { href: fb, target: '_blank', rel: 'noopener' }, icon('chat'), t.feedback)),
     how && el('div.how', {}, el('h2', {}, t.how), el('p', {}, how)),

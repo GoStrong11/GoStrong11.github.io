@@ -54,7 +54,7 @@ export async function readFiles(source) {
   const text = await main.data.text();
   // Исходники и заметки рядом с готовой игрой (папка «что-то-src», файлы .md) игроку не нужны. Оставляем их, только если игра сама на них ссылается
   const named = p => ['"', "'", '`', '/', '('].some(q => ['"', "'", '`', ')', '?'].some(z => text.includes(q + p.split('/').pop() + z)));
-  const spare = f => f !== main && /(^|\/)([^/]*[-_])?(src|source)\/|\.md$/i.test(f.path.slice(dir.length)) && !named(f.path);
+  const spare = f => f !== main && /(^|\/)([^/]*[-_])?(src|source|promo)\/|\.md$/i.test(f.path.slice(dir.length)) && !named(f.path);
   const files = list.filter(f => f.path.startsWith(dir) && !spare(f)).map(f => ({ path: f.path.slice(dir.length), data: f.data }));
   let entry = main.path.slice(dir.length);
   if (files.length === 1) entry = files[0].path = 'index.html';
