@@ -10,6 +10,28 @@
  },
  "games": [
   {
+   "slug": "wreck-road",
+   "title": "Wreck Road",
+   "desc": {},
+   "color": "#57405f",
+   "orient": "portrait",
+   "v": 1,
+   "tag": {},
+   "how": {},
+   "hidden": false,
+   "files": [
+    "index.html"
+   ],
+   "entry": "index.html",
+   "size": 98109,
+   "updated": "2026-12-24T10:18:44.072Z",
+   "focus": 0.25,
+   "cover": "covers/wreck-road-my1esl48.jpg",
+   "phone": "covers/wreck-road-my1esl48-phone.webp",
+   "video": null,
+   "phoneVideo": "covers/wreck-road-my1esl48-phone.mp4"
+  },
+  {
    "slug": "meow-row",
    "title": "Meow Row",
    "desc": {},
@@ -374,6 +396,6 @@
    "phoneVideo": "covers/cosmic-merge-mxzfmyds-phone.mp4"
   }
  ],
- "stamp": 1798107372379,
+ "stamp": 1798107528828,
  "code": "my02lo4g"
 }
