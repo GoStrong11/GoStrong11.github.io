@@ -9,6 +9,37 @@
  },
  "games": [
   {
+   "slug": "my-little-greenhouse",
+   "title": "My Little Greenhouse",
+   "desc": {
+    "en": "A cosy farm shop. Pick tomatoes, load the train, serve shoppers, hire workers and send out trucks full of orders.",
+    "uk": "Затишна ферма з крамницею. Збирай помідори, вози їх потягом, продавай покупцям, наймай працівників і відправляй фури із замовленнями."
+   },
+   "color": "#6cc63c",
+   "orient": "landscape",
+   "v": 2,
+   "tag": {
+    "en": "Tomato Empire",
+    "uk": "Томатна імперія"
+   },
+   "how": {
+    "en": "Phone: drag a finger anywhere on the screen.\nComputer: WASD, arrows or mouse. E opens upgrades, Esc closes a window.",
+    "uk": "Телефон: веди пальцем у будь-якому місці екрана.\nКомп’ютер: WASD, стрілки або миша. E відкриває покращення, Esc закриває вікно."
+   },
+   "hidden": false,
+   "files": [
+    "index.html"
+   ],
+   "entry": "index.html",
+   "size": 510312,
+   "updated": "2026-12-24T11:39:42.000Z",
+   "cover": "covers/my-little-greenhouse-mxzfldum.jpg",
+   "phone": null,
+   "video": "covers/my-little-greenhouse-mxzfldum.mp4",
+   "phoneVideo": null,
+   "focus": 0.5
+  },
+  {
    "slug": "crepe-ahoy",
    "title": "Crepe Ahoy",
    "desc": {
@@ -140,37 +171,6 @@
    "phone": "covers/meow-row-my1hzz05-phone.webp",
    "video": null,
    "phoneVideo": "covers/meow-row-my1hzz05-phone.mp4"
-  },
-  {
-   "slug": "my-little-greenhouse",
-   "title": "My Little Greenhouse",
-   "desc": {
-    "en": "A cosy farm shop. Pick tomatoes, load the train, serve shoppers, hire workers and send out trucks full of orders.",
-    "uk": "Затишна ферма з крамницею. Збирай помідори, вози їх потягом, продавай покупцям, наймай працівників і відправляй фури із замовленнями."
-   },
-   "color": "#6cc63c",
-   "orient": "landscape",
-   "v": 2,
-   "tag": {
-    "en": "Tomato Empire",
-    "uk": "Томатна імперія"
-   },
-   "how": {
-    "en": "Phone: drag a finger anywhere on the screen.\nComputer: WASD, arrows or mouse. E opens upgrades, Esc closes a window.",
-    "uk": "Телефон: веди пальцем у будь-якому місці екрана.\nКомп’ютер: WASD, стрілки або миша. E відкриває покращення, Esc закриває вікно."
-   },
-   "hidden": false,
-   "files": [
-    "index.html"
-   ],
-   "entry": "index.html",
-   "size": 510312,
-   "updated": "2026-12-24T11:39:42.000Z",
-   "cover": "covers/my-little-greenhouse-mxzfldum.jpg",
-   "phone": null,
-   "video": "covers/my-little-greenhouse-mxzfldum.mp4",
-   "phoneVideo": null,
-   "focus": 0.5
   },
   {
    "slug": "kitesong",
@@ -481,6 +481,6 @@
    "phoneVideo": "covers/cosmic-merge-mxzfmyds-phone.mp4"
   }
  ],
- "stamp": 1798113869213,
+ "stamp": 1798113874022,
  "code": "my1i6pln"
 }
