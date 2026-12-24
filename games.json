@@ -10,6 +10,28 @@
  },
  "games": [
   {
+   "slug": "kitesong",
+   "title": "Kitesong",
+   "desc": {},
+   "color": "#d86349",
+   "orient": "portrait",
+   "v": 1,
+   "tag": {},
+   "how": {},
+   "hidden": false,
+   "files": [
+    "index.html"
+   ],
+   "entry": "index.html",
+   "size": 73521,
+   "updated": "2026-12-24T10:14:57.374Z",
+   "focus": 0.25,
+   "cover": "covers/kitesong-my1enq72.jpg",
+   "phone": "covers/kitesong-my1enq72-phone.webp",
+   "video": null,
+   "phoneVideo": "covers/kitesong-my1enq72-phone.mp4"
+  },
+  {
    "slug": "turret-toss",
    "title": "Turret Toss",
    "desc": {},
@@ -330,6 +352,6 @@
    "phoneVideo": "covers/cosmic-merge-mxzfmyds-phone.mp4"
   }
  ],
- "stamp": 1798107253115,
+ "stamp": 1798107300689,
  "code": "my02lo4g"
 }
