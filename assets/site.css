@@ -261,10 +261,10 @@ h2 { font-weight: 900; font-size: clamp(38px, 5.4vw, 84px); line-height: 1; lett
   .playing { overflow: hidden; }
   .playing .stage { position: fixed; inset: 0; height: 100dvh !important; width: 100vw; aspect-ratio: auto !important; border: 0 !important; border-radius: 0 !important; z-index: 50; }
 }
-/* на компьютере кнопка нужна только в полном экране, она появляется от движения мыши */
+/* на компьютере кнопка нужна только в полном экране, она появляется от движения мыши. Стоит посередине края: в углах у игр деньги и задания */
 @media (pointer: fine) {
   .knob { display: none; }
-  .stage:fullscreen .knob { display: flex; top: 16px; left: 16px; }
+  .stage:fullscreen .knob { display: flex; top: var(--ky, 46%); left: 16px; }
   .stage:fullscreen .knob:not(.awake, :focus-visible) { opacity: 0; }
 }
 

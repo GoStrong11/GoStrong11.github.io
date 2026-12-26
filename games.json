@@ -17,7 +17,7 @@
    },
    "color": "#6cc63c",
    "orient": "landscape",
-   "v": 3,
+   "v": 4,
    "tag": {
     "en": "Tomato Empire",
     "uk": "Томатна імперія"
@@ -28,28 +28,11 @@
    },
    "hidden": false,
    "files": [
-    "css/style.css",
-    "dist/MyLittleGreenhouse.html",
-    "dist/READ_ME.txt",
-    "fonts/MLG.ttf",
-    "index.html",
-    "js/audio.js",
-    "js/core.js",
-    "js/data.js",
-    "js/draw.js",
-    "js/game.js",
-    "js/gl.js",
-    "js/main.js",
-    "js/models.js",
-    "js/ui.js",
-    "js/world.js",
-    "tools/build.py",
-    "tools/make_font.py",
-    "tools/serve.py"
+    "index.html"
    ],
    "entry": "index.html",
-   "size": 1160585,
-   "updated": "2026-12-26T01:37:24.994Z",
+   "size": 572452,
+   "updated": "2026-12-26T01:42:39.000Z",
    "cover": "covers/my-little-greenhouse-mxzfldum.jpg",
    "phone": null,
    "video": "covers/my-little-greenhouse-mxzfldum.mp4",
@@ -498,6 +481,6 @@
    "phoneVideo": "covers/cosmic-merge-mxzfmyds-phone.mp4"
   }
  ],
- "stamp": 1798249049536,
- "code": "my1i6pln"
+ "stamp": 1798249676188,
+ "code": "my3rfee4"
 }
